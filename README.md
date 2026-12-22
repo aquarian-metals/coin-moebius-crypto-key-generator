@@ -1,24 +1,34 @@
-# Coin Moebius Bitcoin account generator
+# Coin Moebius Crypto Key Generator
 
-This is the first browser component for **Direct crypto payments**. It creates one disposable Bitcoin receiving account and lets you check the backup in a separate test wallet. The page cannot take orders, view a balance, sign a payment or connect to Coin Moebius Cloud.
+**Crypto Direct** creates a Bitcoin test account in your browser or the offline Tauri app. They run exactly the same HTML, JavaScript and styles. The walkthrough ends with a choice about saving the public receiving key. Both choices are simulated. No account details leave the page through a network request. The page cannot take orders, view a balance, sign a payment or connect to Coin Moebius Cloud.
 
 **Only use this with Bitcoin Core regtest, a private test network with worthless coins.** Never reuse these words for real money. The test addresses are specific to regtest, but the words could control real funds if reused elsewhere. Never enter existing recovery words into this page.
 
 ## Run a local test
 
-The following tools are for contributors. The page itself runs in a browser.
+Choose **Bitcoin** on the coin screen. The other planned networks have no active code. The hosted path needs no software installation by a merchant. During this trial a developer runs a local copy of Cloudflare’s Worker runtime.
+
+For offline use, start the matching Tauri test build. The Mac zip includes Intel and Apple silicon. Extract the Windows x64 ZIP with its WebView2 loader and use a system with Microsoft Edge WebView2 already installed. The Linux x64 Debian package needs WebKitGTK 4.1. These are private test packages. Verify the source and checksums before opening. Never disable system security to run a build.
+
+For contributors who want to run the Worker locally
 
 1. Use a current security-patched Node.js 24 release, at least the version in `.nvmrc`. Install the pinned packages with `npm ci`. This project disables package install scripts.
-2. Run `npm start` from the project directory. Open [the local setup page](http://127.0.0.1:4178/) directly. It only accepts the exact IPv4 loopback origin and path served by the test server. Stop the server with Control-C.
-3. Choose **Create test account**. Write the twelve test words in order on paper. They disappear after three minutes or if you leave the tab. Select **Hide words and continue** before switching to your separate test wallet.
-4. Restore from paper in a trusted, disposable regtest wallet that supports the settings below. Paste only its first receiving address into this page. A mismatch keeps the receiving key hidden. The comparison expires in ten minutes.
-5. Choose **Don’t share** to discard the setup or **Show receiving details** to display the public record for up to two minutes. Neither choice uploads anything. A local watcher can use the public key to follow incoming activity. Treat it as private financial information.
+2. Run `npm start` from the project directory. Open [the local setup page](http://127.0.0.1:4180/) directly. It only accepts the exact IPv4 loopback origin and path served by the test server. Stop the server with Control-C.
+3. Select **Bitcoin**. **See Bitcoin wallets** opens a list of examples. No consumer wallet has been verified with this private test. Choose **Create a new Bitcoin Account**.
+4. Record all 12 words in order. Anyone with the phrase can access the account. **Copy** writes the whole phrase to the device clipboard. **Show QR code** displays it for a trusted offline scanner. Both are optional. Never send the phrase to a website, search engine, support agent or personal wallet.
+5. Select **Continue**. For each of three different word numbers, select the right word from three choices. If a word doesn’t match, select another word for the same number. You can retry immediately.
+6. **Review** displays **Bitcoin payment agreement** immediately. **Copy** beside the Bitcoin receiving key copies just that public key. **View technical details** shows the fields that would be used to monitor payments. This key allows observation of incoming payments but cannot authorize spending.
+7. **I agree** completes the local preview. It never saves or sends the key. **I don’t agree** opens a warning that leaving means starting setup again. **Go back** preserves the current review. **Leave without saving** clears it.
 
-You can run the entire automated trial without handling recovery words or setting up a separate wallet app. There is no need to put a personal wallet into test mode.
+A clipboard may sync or retain a copy after setup closes. The page cannot cancel a pending copy or clear the operating system’s clipboard. Clear the clipboard and any history yourself after copying. QR codes contain the full text with no encryption. Anyone who sees or photographs the code can read the phrase.
+
+If you switch apps while the words are visible, the page hides them. After a successful copy, returning to the same open tab takes you to verification. Otherwise, leaving the backup screen ends the session. Closing the tab or losing it from memory ends setup. The backup and questions have no time limit. Keep the device private while the words or QR code are visible. Review also has no timer. Leaving the tab hides the key and technical details until you return.
+
+You can run the automated trial without handling a recovery phrase or setting up a wallet app. The tests intercept clipboard calls and compare the requested text in memory. They do not write generated phrases to the system clipboard.
 
 ## Run the checks
 
-The test suite uses Chrome, Python 3.12 and a separate Bitcoin library called embit. The full recovery trial also needs Bitcoin Core with `bitcoind` and `bitcoin-cli` on the path. It runs its own isolated local chain with peer networking off. It uses a fresh temporary directory for the chain and test wallets.
+The test suite uses the pinned workerd runtime, Chrome, Python 3.12 and a separate Bitcoin library called embit. The full recovery trial also needs Bitcoin Core with `bitcoind` and `bitcoin-cli` on the path. It runs its own isolated local chain with peer networking off. It uses a fresh temporary directory for the chain and test wallets.
 
 ```sh
 npm ci
@@ -30,9 +40,9 @@ npm run verify
 npm run test:core
 ```
 
-- `verify` checks formatting, strict TypeScript, the regtest build, account and server tests, and real Chrome sessions at desktop and phone sizes. The test harness reads its own disposable words in memory to act as a separate wallet. Keep tracing, debugging, video and recording tools off.
-- `test:core` rebuilds the page and runs the browser trial. After closing the browser and setup server, it derives addresses using just the approved public record. Bitcoin Core pays two addresses using disposable coins. The watcher is unloaded. The recovery test independently derives signing keys from the words and known settings, scans a specified range and spends both outputs. The generator never signs.
-- `npm run build` produces `dist/index.html` and `dist/manifest.json`. Rebuild from a clean installation and compare the reported SHA-256 value to check repeatability. A hash served alongside a page cannot establish who built that page. Only serve a build you trust.
+- `verify` checks formatting, strict TypeScript, the regtest build, account and server tests, and real Chrome sessions at desktop and phone sizes. The desktop file is also tested with Chrome offline before it opens. The test harness reads its own disposable words in memory to act as a separate wallet. Keep tracing, debugging, video and recording tools off.
+- `test:core` rebuilds the page and runs the browser trial. After closing the browser and setup server, it derives addresses using just the approved public record. Bitcoin Core pays two addresses using disposable coins. The watcher is unloaded. The recovery test independently derives signing keys from the words and known settings, scans a specified range and spends both outputs. The generator never signs. The full recovery runs separately for a Worker account and a desktop account.
+- `npm run build` produces `dist/index.html` and `dist/manifest.json`. Rebuild from a clean installation and compare the reported SHA-256 value to check repeatability. A hash served alongside a page cannot establish who built that page. Run `npm run release:check` to compare the page, version, policy and Worker source against the reviewed local record. To compare an exported file too, run `npm run release:check -- /path/to/file.html` after building. See [release and hosting checks](docs/security/release.md).
 
 ## What the records mean
 
@@ -44,10 +54,39 @@ npm run test:core
 | Approved fields | `version` 1, `asset` BTC, `network` regtest, `format` p2wpkh and `receive` containing a public key starting with `tpub` |
 | Bitcoin Core watcher | Use `wpkh(<receive>/*)` with the checksum returned by `getdescriptorinfo`. The test scans indices 0 through 1,021 inclusive. |
 
-Only the external receiving branch is included. The record omits the account parent, change branch, private keys and words. The key prefix alone cannot verify the network or the path. Require the matching profile and a separate address check. A wallet that stops at twenty empty addresses can miss later deposits. A successful scan with an explicit range says nothing about automatic discovery in any particular wallet.
+Only the external receiving branch is included. The record omits the account parent, change branch, private keys and words. The key prefix alone cannot verify the network or the path. The automated recovery test checks that the public key matches the backup using a separate implementation. A wallet that stops at twenty empty addresses can miss later deposits. A successful scan with an explicit range says nothing about automatic discovery in any particular wallet.
 
 ## Security and scope
 
-The worker uses [@scure/bip39](https://github.com/paulmillr/scure-bip39), [@scure/bip32](https://github.com/paulmillr/scure-bip32) and [@scure/btc-signer](https://github.com/paulmillr/scure-btc-signer). The page receives the words once and checks the first address against the public branch before disclosure. The first page and its build process are trusted in this trial. A compromised publisher or device could see the words. An address match cannot detect that. JavaScript cannot guarantee that every copy is erased from memory.
+The temporary browser worker uses [@scure/bip39](https://github.com/paulmillr/scure-bip39), [@scure/bip32](https://github.com/paulmillr/scure-bip32) and [@scure/btc-signer](https://github.com/paulmillr/scure-btc-signer). The worker checks the receiving key against the words before sending them to the page. The page receives the words once and checks the first address against the public branch before disclosure. The first page and its build process are trusted in this trial. A compromised publisher or device could see the words. JavaScript cannot guarantee that every copy is erased from memory.
 
 There is no live build, account import, dashboard save, checkout, payment watcher service or hosted release. See [how to report a concern](SECURITY.md), [the trust boundaries and tests](docs/security/threat-model.md), the [MIT license](LICENSE) and [third-party notices](THIRD-PARTY-NOTICES.md).
+
+## Desktop builds
+
+Install [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for the target and Rust 1.93 or later. Use the same pinned npm dependencies. Run each native check on a graphical test machine with no real wallet data.
+
+```sh
+npm ci
+npm run libraries:review
+npm run build
+npm run release:check
+npm run desktop:test
+npm run desktop:probe
+npm run desktop:build
+npm run desktop:check -- /path/to/extracted/executable
+```
+
+The release build packages the app for the host OS. The separate probe launches its own window, creates a test account, checks three choices and opens the decline dialog. It logs no recovery words. The probe is excluded from the generator binary.
+
+The app loads the document through a local WebView protocol. `src-tauri/build.rs` checks the page, policy, network, version and digest before embedding it. The stock Tauri asset list contains only the manifest. It never serves an alternative generator. No JavaScript bridge commands, plugins, remote start page or updater are configured. The desktop check looks for the approved HTML bytes in the executable. Run the actual interface too.
+
+## Private test downloads
+
+Use [generator selection](docs/generators.md) and [release checks](docs/security/release.md). Run `npm run package:source` for the source ZIP alone. To prepare the download page, put the following three test packages in `dist/downloads`.
+
+- `Crypto-Direct-macOS-test.zip` contains the universal app and its notices. Build the two Mac targets with identical sources, combine the executables with `lipo` and sign the combined app locally before archiving.
+- `Crypto-Direct-Windows-test.zip` contains the x64 executable, matching WebView2Loader.dll and notices. A portable zip lets this test run without a network installer.
+- `crypto-direct-linux-test-amd64.deb` contains `./usr/bin/coin-moebius-generator`, its application entry, icons and notices. Use xz for the data archive.
+
+Run `npm run package:downloads`. It checks the upstream packages, release record, download links and embedded page in all three packages. It writes the source, the browser file, `Crypto-Direct.html` and a SHA-256 list. Open that page locally with its sibling files. The GitHub link points to Aquarian Metals until a dedicated repository is publicly available. The local source ZIP contains this version’s generator.

@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Crypto Direct · Coin Moebius</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        background: #050818;
+        color: #f1eedb;
+        font:
+          16px/1.5 Lato,
+          system-ui,
+          sans-serif;
+        --edge: #284469;
+        --teal: #22e1d1;
+        --gray: #c3d0e2;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: auto;
+        max-width: 1030px;
+        padding: 0 24px;
+      }
+      header,
+      .brand,
+      .heading,
+      footer,
+      a,
+      small,
+      strong,
+      li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      header,
+      footer {
+        justify-content: space-between;
+      }
+      header {
+        padding: 19px 0;
+        border-bottom: 1px solid var(--edge);
+      }
+      .brand,
+      h1,
+      h2 {
+        font-family: Cinzel, Georgia, serif;
+        font-variant: small-caps;
+        letter-spacing: 0.01em;
+        font-weight: 700;
+        line-height: 1.2;
+        margin: 0;
+      }
+      .brand {
+        font-size: 21px;
+      }
+      .brand span {
+        font:
+          700 38px/1 Georgia,
+          serif;
+        color: var(--teal);
+      }
+      header strong {
+        color: #ffdf94;
+        font-size: 14px;
+      }
+      header strong:before {
+        content: '';
+        background: currentColor;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+      }
+      main {
+        margin: clamp(34px, 8vh, 86px) auto 28px;
+        max-width: 732px;
+      }
+      section {
+        background: #0a1428;
+        border: 1px solid var(--edge);
+        border-radius: 13px;
+        padding: clamp(18px, 4vw, 36px);
+        box-shadow: 0 18px 52px #0cc8cb0a;
+      }
+      .heading {
+        gap: 18px;
+      }
+      h1 {
+        font-size: clamp(28px, 5vw, 39px);
+      }
+      h2 {
+        font-size: 22px;
+      }
+      .symbol svg {
+        width: 55%;
+        height: 55%;
+      }
+      .symbol {
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        background: #083238;
+        border-radius: 50%;
+        color: var(--teal);
+        font: 700 32px/1 system-ui;
+        height: 52px;
+        width: 52px;
+      }
+      p {
+        color: var(--gray);
+        margin: 4px 0 0;
+      }
+      a {
+        color: var(--teal);
+        text-decoration: none;
+        font-weight: 700;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      a:focus-visible {
+        outline: 3px solid #ffdf94;
+        outline-offset: 4px;
+      }
+      .open {
+        justify-content: center;
+        margin: 26px 0 30px;
+        background: #16b9a9;
+        border: 1px solid #34ddd0;
+        color: #020812;
+        border-radius: 8px;
+        font-size: 17px;
+        box-shadow: 0 3px 16px #16b9a928;
+        padding: 13px;
+      }
+      .open:hover {
+        background: var(--teal);
+        text-decoration: none;
+      }
+      svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.8;
+        flex-shrink: 0;
+      }
+      ul {
+        padding: 0;
+        margin: 14px 0 0;
+        list-style: none;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      li a {
+        background: #070e1e;
+        border-radius: 8px;
+        border: 1px solid var(--edge);
+        padding: 14px;
+        width: 100%;
+        justify-content: space-between;
+      }
+      li a:hover {
+        border-color: var(--teal);
+        text-decoration: none;
+      }
+      li span {
+        color: #f1eedb;
+      }
+      small {
+        color: var(--gray);
+        font-size: 13px;
+        font-weight: 400;
+        line-height: 1.4;
+        margin-top: 4px;
+      }
+      footer {
+        margin-top: 23px;
+        font-size: 14px;
+        color: var(--gray);
+        padding: 0 2px;
+        flex-wrap: wrap;
+      }
+      footer nav {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+      footer a {
+        gap: 5px;
+      }
+      footer svg {
+        height: 16px;
+        width: 16px;
+      }
+      @media (max-width: 620px) {
+        body {
+          padding: 0 15px;
+        }
+        .heading {
+          gap: 12px;
+        }
+        .symbol {
+          height: 41px;
+          width: 41px;
+          font-size: 25px;
+        }
+        ul {
+          grid-template-columns: 1fr;
+          gap: 9px;
+        }
+        li a {
+          padding: 13px;
+        }
+        li span {
+          display: flex;
+          align-items: baseline;
+          gap: 10px;
+        }
+        footer {
+          justify-content: center;
+          flex-direction: column-reverse;
+          gap: 16px;
+        }
+        footer nav {
+          justify-content: center;
+          gap: 14px;
+        }
+        header strong {
+          font-size: 12px;
+          gap: 5px;
+        }
+        .brand {
+          font-size: 17px;
+          gap: 6px;
+        }
+        .brand span {
+          font-size: 29px;
+        }
+        p {
+          font-size: 14px;
+        }
+      }
+      @media (max-width: 365px) {
+        .symbol {
+          display: none;
+        }
+        li span {
+          display: block;
+        }
+        footer nav {
+          gap: 10px;
+          font-size: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand"><span aria-hidden="true">∞</span>Coin Moebius</div>
+      <strong>Test mode</strong>
+    </header>
+    <main>
+      <section>
+        <div class="heading">
+          <div class="symbol" aria-hidden="true">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path
+                d="M20.5 3.5a6.2 6.2 0 0 0-10.2 6.6L3 17.4V21h3.7v-2.8h3V15h2.6l1.8-1.8A6.2 6.2 0 0 0 20.5 3.5Z"
+              />
+              <circle cx="17.2" cy="6.8" r="1" />
+            </svg>
+          </div>
+          <div>
+            <h1>Crypto Direct</h1>
+            <p>Set up payments for your wallet.</p>
+          </div>
+        </div>
+        <a class="open" href="Crypto-Direct-browser-test.html"
+          >Open in browser
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
+        ></a>
+        <h2>Download for offline use</h2>
+        <ul>
+          <li>
+            <a download href="Crypto-Direct-macOS-test.zip"
+              ><span>macOS<small>Apple silicon &amp; Intel</small></span
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
+            ></a>
+          </li>
+          <li>
+            <a download href="Crypto-Direct-Windows-test.zip"
+              ><span>Windows<small>64-bit · ZIP</small></span
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
+            ></a>
+          </li>
+          <li>
+            <a download href="crypto-direct-linux-test-amd64.deb"
+              ><span>Linux<small>64-bit · DEB</small></span
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
+            ></a>
+          </li>
+        </ul>
+      </section>
+      <footer>
+        <span>Version 0.4.0</span>
+        <nav aria-label="Source and verification">
+          <a download href="Crypto-Direct-source-test.zip">Source code</a>
+          <a href="Crypto-Direct-SHA256SUMS.txt">Checksums</a>
+          <a
+            href="https://github.com/aquarian-metals"
+            title="Aquarian Metals on GitHub"
+            rel="noreferrer noopener"
+            target="_blank"
+            >GitHub
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12" /></svg
+          ></a>
+        </nav>
+      </footer>
+    </main>
+  </body>
+</html>

@@ -1,7 +1,8 @@
-import { createBackup } from './account.ts';
+import { createBackup, verifyBackup } from './account.ts';
 
 try {
-  globalThis.postMessage(createBackup());
+  const backup = createBackup();
+  globalThis.postMessage(verifyBackup(backup) ? backup : null);
 } catch {
   globalThis.postMessage(null);
 }

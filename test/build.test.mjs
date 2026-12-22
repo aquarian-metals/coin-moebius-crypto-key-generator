@@ -54,7 +54,7 @@ test('only the loopback GET for the exact page is served', async (t) => {
   assert.equal(page.status, 200);
   const manifest = JSON.parse(await readFile('dist/manifest.json', 'utf8'));
   assert.ok(page.headers.get('content-security-policy') === manifest.policy);
-  assert.equal(page.headers.get('cache-control'), 'no-store');
+  assert.equal(page.headers.get('cache-control'), 'no-store, no-transform');
   assert.equal(page.headers.get('x-frame-options'), 'DENY');
   assert.equal(page.headers.get('referrer-policy'), 'no-referrer');
   assert.ok(

@@ -20,10 +20,14 @@ export function isReceiving(data: unknown): data is Receiving {
   }
 }
 
-export function disclosure(data: Receiving, address: string, approved: boolean) {
+export function publicDetails(data: Receiving) {
   requireRegtest();
   const { receive, first } = data;
-  if (approved !== true || !isReceiving({ receive, first }) || address !== first)
-    throw new Error('Disclosure denied');
+  if (!isReceiving({ receive, first })) throw new Error('Disclosure denied');
   return Object.freeze({ version: 1, asset: 'BTC', network: 'regtest', format: 'p2wpkh', receive });
+}
+
+export function disclosure(data: Receiving, approved: boolean) {
+  if (approved !== true) throw new Error('Disclosure denied');
+  return publicDetails(data);
 }

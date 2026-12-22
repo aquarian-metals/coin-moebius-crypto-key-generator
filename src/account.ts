@@ -1,6 +1,6 @@
 import { requireRegtest } from './regtest.ts';
 import { HARDENED_OFFSET, HDKey } from '@scure/bip32';
-import { entropyToMnemonic, mnemonicToSeedSync } from '@scure/bip39';
+import { entropyToMnemonic, mnemonicToSeedSync, validateMnemonic } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { p2wpkh } from '@scure/btc-signer/payment.js';
 import { TEST_NETWORK } from '@scure/btc-signer/utils.js';
@@ -54,5 +54,17 @@ export function createBackup() {
   } finally {
     entropy.fill(0);
     seed?.fill(0);
+  }
+}
+
+export function verifyBackup(backup: ReturnType<typeof createBackup>) {
+  requireRegtest();
+  if (!validateMnemonic(backup.words, wordlist)) return false;
+  const seed = mnemonicToSeedSync(backup.words, '');
+  try {
+    const receive = receiveOnly(seed);
+    return receive === backup.receive && addressAt(receive, 0) === backup.first;
+  } finally {
+    seed.fill(0);
   }
 }
