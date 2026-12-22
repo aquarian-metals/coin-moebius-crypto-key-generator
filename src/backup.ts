@@ -11,9 +11,9 @@ function pick(size: number) {
   return draw[0]! % size;
 }
 
-export function questions(phrase: string): Question[] {
+export function questions(phrase: string, count: number): Question[] {
   const words = phrase.split(' ');
-  if (words.length !== 12) throw new Error('Invalid phrase length');
+  if (words.length !== count || count < 3) throw new Error('Invalid phrase length');
   const positions = words.map((_, i) => i);
   const alternatives = wordlist.filter((word) => !words.includes(word));
   return Array.from({ length: 3 }, () => {

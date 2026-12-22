@@ -56,7 +56,7 @@ test('only reviewed Bitcoin libraries and credited versions enter the generator'
   }
   assert.throws(() => assertLibraries(p, pkg, lock, ''));
   assert.throws(() => checkBundle(['node_modules/unreviewed/index.js'], p, false));
-  assert.throws(() => checkBundle(['src/account.ts'], p, true));
+  assert.throws(() => checkBundle(['src/bitcoin-backup.ts'], p, true));
   const other = structuredClone(lock);
   other.packages['node_modules/@noble/curves'].integrity = 'unexpected';
   assert.throws(() => assertLibraries(p, pkg, other, notices));

@@ -1,6 +1,6 @@
 [package]
 name = "coin-moebius-generator"
-version = "0.4.1-regtest.0"
+version = "0.5.0-regtest.0"
 edition = "2021"
 rust-version = "1.93"
 license = "MIT"

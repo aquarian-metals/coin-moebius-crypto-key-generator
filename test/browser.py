@@ -448,6 +448,7 @@ def happy(browser, url, width, height, offline=True):
     assert page.locator("#allow").is_visible()
     page.locator("#allow").click()
     assert page.locator("#screen h1").inner_text() == "Bitcoin setup complete"
+    assert "No payment account was connected." in page.locator("#screen").inner_text()
     check_copy(page)
     closed(page)
     state_empty(page, url)
@@ -613,6 +614,7 @@ def worker_controls(browser, url):
         window.tasks=[];
         window.Worker=class {
           constructor(){window.tasks.push(this)}
+          postMessage(profile){this.profile=profile}
           terminate(){}
         };
     }""")
@@ -623,6 +625,9 @@ def worker_controls(browser, url):
     page.locator("#restart").click()
     select_bitcoin(page)
     page.locator("#begin").click()
+    assert page.evaluate("tasks.map(task => task.profile)") == [
+        {"version":1, "asset":"BTC", "network":"regtest", "format":"p2wpkh"}
+    ] * 2
     page.evaluate("""() => {
         tasks[0].onmessage({data:null});
         tasks[0].onerror(new Event('error'));
@@ -642,6 +647,53 @@ def worker_controls(browser, url):
     )
 
 
+def selection_control(browser, url):
+    ctx = browser.new_context()
+    page = ctx.new_page()
+    page.set_default_timeout(5000)
+    page.goto(url)
+    assert page.locator(".coin").count() == 1
+    select_bitcoin(page)
+    page.locator("#back").click()
+    assert not page.locator(".words, #allow, #record, #receiving-key").count()
+    page.evaluate("""() => {
+        const RealWorker = window.Worker;
+        window.Worker = class extends RealWorker {
+            postMessage(profile) {
+                super.postMessage({...profile, asset: 'BCH'});
+                super.postMessage(profile);
+            }
+        };
+    }""")
+    select_bitcoin(page)
+    page.locator("#begin").click()
+    closed(page)
+    assert not page.locator(".words, #allow, #record, #receiving-key").count()
+    ctx.close()
+    print("PASS changing coin clears setup and a mismatched request closes the real worker", flush=True)
+
+
+def receipt_control(browser, url):
+    ctx = browser.new_context()
+    page = ctx.new_page()
+    page.set_default_timeout(5000)
+    page.goto(url)
+    page.evaluate("""() => {
+        const RealWorker = window.Worker;
+        window.Worker = class extends RealWorker {
+            postMessage(data) {
+                super.postMessage(data.words ? {...data, first: 'changed'} : data);
+            }
+        };
+    }""")
+    select_bitcoin(page)
+    page.locator("#begin").click()
+    closed(page)
+    assert not page.locator(".words, #allow, #record, #receiving-key").count()
+    ctx.close()
+    print("PASS changed backup receipt refused before display", flush=True)
+
+
 def mismatch_control(browser, url):
     ctx = browser.new_context()
     page = ctx.new_page()
@@ -652,7 +704,7 @@ def mismatch_control(browser, url):
         window.Worker = class extends RealWorker {
             constructor(url) {
                 super(url);
-                const other = new RealWorker(url);
+                const other = this.other = new RealWorker(url);
                 const message = worker => new Promise(resolve=>
                     worker.addEventListener('message',event=>{
                         event.stopImmediatePropagation();
@@ -662,6 +714,10 @@ def mismatch_control(browser, url):
                     other.terminate();
                     this.dispatchEvent(new MessageEvent('message',{data:{...a,words:b.words}}));
                 });
+            }
+            postMessage(profile) {
+                super.postMessage(profile);
+                this.other.postMessage(profile);
             }
         };
     }""")
@@ -711,6 +767,8 @@ def run():
                 controls(browser, url)
                 local_controls(browser, url, desktop)
                 worker_controls(browser, url)
+                selection_control(browser, url)
+                receipt_control(browser, url)
                 mismatch_control(browser, url)
             finally:
                 browser.close()

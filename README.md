@@ -1,6 +1,6 @@
 # Coin Moebius Crypto Key Generator
 
-**Crypto Direct** creates a Bitcoin test account in your browser or the offline Tauri app. They run exactly the same HTML, JavaScript and styles. The browser shows an agreement for the public receiving key. Saving is simulated. The offline desktop app ends with the public key and directions for adding it to Crypto Direct on the website. No account details leave the page through a network request. The page cannot take orders, view a balance, sign a payment or connect to Coin Moebius Cloud.
+**Crypto Direct** uses one multi-coin account generator in your browser and the offline Tauri app. Bitcoin is the first and only enabled coin in this private build. Each selection creates a separate account and backup. They run exactly the same HTML, JavaScript and styles. The browser shows an agreement for the public receiving key. Saving is simulated. The offline desktop app ends with the public key and directions for adding it to Crypto Direct on the website. No account details leave the page through a network request. The page cannot take orders, view a balance, sign a payment or connect to Coin Moebius Cloud.
 
 **Only use this with Bitcoin Core regtest, a private test network with worthless coins.** Never reuse these words for real money. The test addresses are specific to regtest, but the words could control real funds if reused elsewhere. Never enter existing recovery words into this page.
 
@@ -62,7 +62,7 @@ Only the external receiving branch is included. The record omits the account par
 
 ## Security and scope
 
-See the [open-source libraries and credits](THIRD-PARTY-NOTICES.md). The worker checks the receiving key against the words before sending them to the page. The page receives the words once and checks the first address against the public branch before disclosure. The first page and its build process are trusted in this trial. A compromised publisher or device could see the words. JavaScript cannot guarantee that every copy is erased from memory.
+See the [open-source libraries and credits](THIRD-PARTY-NOTICES.md). The worker checks the receiving key against the words before sending them to the page. The page checks the chosen network, format, first address and public branch. Before displaying the words it sends the result back to the same local worker once. The worker must confirm an exact match. The page then closes that worker. The first page and its build process are trusted in this trial. A compromised publisher or device could see the words. JavaScript cannot guarantee that every copy is erased from memory.
 
 There is no live build, account import, dashboard save, checkout, payment watcher service or hosted release. See [how to report a concern](SECURITY.md), [the trust boundaries and tests](docs/security/threat-model.md), the [MIT license](LICENSE) and [third-party notices](THIRD-PARTY-NOTICES.md).
 

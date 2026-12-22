@@ -4,8 +4,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateMnemonic } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
-import { createBackup, addressAt, verifyBackup } from '../src/account.ts';
-import { disclosure, isReceiving } from '../src/permission.ts';
+import { verifyBackup } from '../src/bitcoin-backup.ts';
+import { bitcoin, addressAt } from '../src/bitcoin.ts';
+import { generate } from '../src/generate.ts';
+const createBackup = () => generate(bitcoin.profile);
+import { disclosure } from '../src/permission.ts';
+import { isReceiving } from '../src/generators.ts';
 
 test('disposable backups are valid, distinct and scoped to native SegWit on regtest', () => {
   const a = createBackup();
@@ -48,9 +52,13 @@ test('reject changes, extra material cannot enter the public record', () => {
 test('reject a valid address paired with a different branch', () => {
   const a = createBackup(),
     b = createBackup();
-  assert.throws(() => disclosure({ receive: b.receive, first: a.first }, true));
+  assert.throws(() =>
+    disclosure({ profile: bitcoin.profile, receive: b.receive, first: a.first }, true),
+  );
   const damaged = a.receive.slice(0, -1) + (a.receive.endsWith('1') ? '2' : '1');
-  assert.throws(() => disclosure({ receive: damaged, first: a.first }, true));
+  assert.throws(() =>
+    disclosure({ profile: bitcoin.profile, receive: damaged, first: a.first }, true),
+  );
 });
 
 test('generation and disclosure require a regtest build', () => {
@@ -87,7 +95,7 @@ test('three different random positions have one correct choice each, including r
   const words = Array.from({ length: 12 }, (_, i) => wordlist[i % 7]);
   const all = new Set();
   for (let i = 0; i < 128; i++) {
-    const quiz = questions(words.join(' '));
+    const quiz = questions(words.join(' '), bitcoin.wordCount);
     assert.equal(quiz.length, 3);
     assert.equal(new Set(quiz.map((q) => q.position)).size, 3);
     for (const item of quiz) {
@@ -100,7 +108,7 @@ test('three different random positions have one correct choice each, including r
     }
   }
   assert.equal(all.size, 12);
-  assert.throws(() => questions('missing'));
+  assert.throws(() => questions('missing', bitcoin.wordCount));
 });
 
 test('reject mixed recovery words and public details before the worker releases them', () => {

@@ -1,7 +1,12 @@
 import { paintCode, questions, type Question } from './backup.ts';
-import { validateMnemonic } from '@scure/bip39';
-import { wordlist } from '@scure/bip39/wordlists/english.js';
-import { disclosure, isReceiving, publicDetails, type Receiving } from './permission.ts';
+import {
+  generators,
+  generatorFor,
+  acceptBackup,
+  type Generator,
+  type Receiving,
+} from './generators.ts';
+import { disclosure, publicDetails } from './permission.ts';
 import { requireRegtest } from './regtest.ts';
 
 declare const GENERATOR_SOURCE: string;
@@ -150,19 +155,21 @@ function chooseCoin() {
   screenFor('choose', 0, 'Get paid straight to your wallet.', 0);
   steps.hidden = true;
   element(screen, 'p', 'Which coin would you like to accept?');
-  const btc = button(screen, 'bitcoin', '', intro, 'coin');
-  const mark = document.querySelector<HTMLTemplateElement>('#bitcoin-mark')!;
-  element(btc, 'span', '', 'symbol').append(mark.content.cloneNode(true));
-  const label = element(btc, 'span');
-  element(label, 'strong', 'Bitcoin');
-  element(label, 'small', 'BTC');
-  element(btc, 'span', '→', 'arrow').setAttribute('aria-hidden', 'true');
+  for (const coin of generators) {
+    const option = button(screen, coin.id, '', () => intro(coin), 'coin');
+    const mark = document.querySelector<HTMLTemplateElement>('#' + coin.id + '-mark')!;
+    element(option, 'span', '', 'symbol').append(mark.content.cloneNode(true));
+    const label = element(option, 'span');
+    element(label, 'strong', coin.name);
+    element(label, 'small', coin.profile.asset);
+    element(option, 'span', '→', 'arrow').setAttribute('aria-hidden', 'true');
+  }
 }
-function walletList() {
+function walletList(coin: Generator) {
   const trigger = button(
     screen,
     'wallets',
-    'See Bitcoin wallets',
+    `See ${coin.name} wallets`,
     () => dialog.showModal(),
     'link',
   );
@@ -177,17 +184,7 @@ function walletList() {
   close.setAttribute('aria-label', 'Close');
   element(dialog, 'small', 'Test your wallet first.');
   const list = element(dialog, 'ul');
-  for (const name of [
-    'Trust Wallet',
-    'Exodus',
-    'Bitcoin.com Wallet',
-    'Blockchain.com',
-    'Coinbase Wallet',
-    'SafePal',
-    'Phantom',
-    'MetaMask',
-  ])
-    element(list, 'li', name);
+  for (const name of coin.wallets) element(list, 'li', name);
   dialog.addEventListener('close', () => trigger.focus());
   dialog.onclick = (event) => {
     if (event.target !== dialog) return;
@@ -201,27 +198,27 @@ function walletList() {
       dialog.close();
   };
 }
-function intro() {
+function intro(coin: Generator) {
   if (phase !== 'choose') return;
-  screenFor('start', 0, 'Set up Bitcoin payments', 0);
+  screenFor('start', 0, `Set up ${coin.name} payments`, 0);
   element(screen, 'p', 'Payments go straight to your wallet.');
-  walletList();
+  walletList(coin);
   element(screen, 'h2', 'Your recovery phrase');
   element(
     screen,
     'p',
-    'Use your 12-word recovery phrase to open this account in your wallet. Only you can recover it.',
+    `Use your ${coin.wordCount}-word recovery phrase to open this account in your wallet. Only you can recover it.`,
   );
   const row = element(screen, 'div', '', 'actions');
   button(row, 'back', 'Change coin', chooseCoin, 'secondary');
-  button(row, 'begin', 'Create a new Bitcoin Account', begin);
+  button(row, 'begin', `Create a new ${coin.name} Account`, () => begin(coin));
 }
 function failed() {
   stop('We couldn’t finish setup', 'We couldn’t verify the account. Please start over.');
 }
-function begin() {
+function begin(coin: Generator) {
   if (phase !== 'start') return;
-  screenFor('busy', 0, 'Creating your Bitcoin account', 15);
+  screenFor('busy', 0, `Creating your ${coin.name} account`, 15);
   element(screen, 'div', '', 'skeleton').setAttribute('aria-hidden', 'true');
   actions();
   try {
@@ -238,20 +235,31 @@ function begin() {
     task.onmessage = (event: MessageEvent<unknown>) => {
       const { data } = event;
       if (worker !== task || phase !== 'busy') return;
-      cleanupWorker();
       if (
         !alive() ||
         !event.isTrusted ||
-        !isReceiving(data) ||
+        !data ||
+        typeof data !== 'object' ||
         !('words' in data) ||
-        typeof data.words !== 'string' ||
-        !/^([a-z]+ ){11}[a-z]+$/.test(data.words) ||
-        !validateMnemonic(data.words, wordlist)
+        typeof data.words !== 'string'
       )
         return failed();
-      receiving = Object.freeze({ first: data.first, receive: data.receive });
-      showOnce(data.words);
+      try {
+        const details = acceptBackup(coin, data);
+        const words = data.words;
+        task.onmessage = (confirmation: MessageEvent<unknown>) => {
+          if (worker !== task || phase !== 'busy') return;
+          cleanupWorker();
+          if (!alive() || !confirmation.isTrusted || confirmation.data !== true) return failed();
+          receiving = details;
+          showOnce(words, coin);
+        };
+        task.postMessage(data);
+      } catch {
+        failed();
+      }
     };
+    task.postMessage(coin.profile);
   } catch {
     failed();
   }
@@ -282,7 +290,7 @@ function copyButton(row: HTMLElement, id: string, label: string) {
   restore();
   return { copy, restore, success };
 }
-function transferControls(row: HTMLElement) {
+function transferControls(row: HTMLElement, coin: Generator) {
   const { copy, restore, success } = copyButton(row, 'copy', 'Copy recovery phrase');
   const qr = element(row, 'button', 'Show QR code', 'link');
   qr.type = 'button';
@@ -291,7 +299,7 @@ function transferControls(row: HTMLElement) {
   const info = element(
     screen,
     'small',
-    'Your clipboard may sync. The QR code contains all 12 words.',
+    `Your clipboard may sync. The QR code contains all ${coin.wordCount} words.`,
     'transfer-note',
   );
   info.id = 'copy-note';
@@ -346,17 +354,17 @@ function transferControls(row: HTMLElement) {
     }
   };
 }
-function showOnce(words: string) {
-  quiz = questions(words);
+function showOnce(words: string, coin: Generator) {
+  quiz = questions(words, coin.wordCount);
   screenFor('backup', 1, 'Your recovery phrase', 0);
   element(
     screen,
     'p',
-    'Record all 12 words in order. Anyone with your recovery phrase can spend your bitcoin.',
+    `Record all ${coin.wordCount} words in order. Anyone with your recovery phrase can spend your ${coin.spendingUnit}.`,
   );
   const list = element(screen, 'ol', '', 'words');
   for (const word of words.split(' ')) element(list, 'li', word);
-  transferControls(element(screen, 'div', '', 'transfer'));
+  transferControls(element(screen, 'div', '', 'transfer'), coin);
   element(screen, 'p', 'You’ll see these words only once.', 'notice');
   button(actions(), 'hide', 'Continue', startQuiz);
 }
@@ -409,37 +417,23 @@ function ask() {
 }
 function review() {
   if (!receiving || phase !== 'verify' || quiz.length) return failed();
+  const coin = generatorFor(receiving.profile);
   if (desktopApp()) {
-    screenFor('review', 3, 'Add Bitcoin to Crypto Direct', 0);
-    element(screen, 'p', 'On the Coin Moebius website, go to Providers → Crypto Direct → Bitcoin.');
+    screenFor('review', 3, `Add ${coin.name} to Crypto Direct`, 0);
     element(
       screen,
       'p',
-      'Select “Already have your public receiving key? Enter it manually.” Paste this key, choose Continue, then “I agree and save”.',
-      'privacy',
+      `On the Coin Moebius website, go to Providers → Crypto Direct → ${coin.name}.`,
     );
+    element(screen, 'p', coin.manual, 'privacy');
   } else {
-    screenFor('review', 3, 'Bitcoin payment agreement', 0);
-    element(
-      screen,
-      'p',
-      'I allow Coin Moebius to save my Bitcoin public receiving key to create a new address for each order and monitor payments.',
-      'agreement',
-    ).id = 'terms';
-    element(
-      screen,
-      'p',
-      'This key shows past and future payments. It can’t spend your bitcoin. We never keep your recovery phrase or private keys.',
-      'privacy',
-    );
+    screenFor('review', 3, `${coin.name} payment agreement`, 0);
+    element(screen, 'p', coin.agreement, 'agreement').id = 'terms';
+    element(screen, 'p', coin.privacy, 'privacy');
   }
   const heading = element(screen, 'div', '', 'heading-row');
-  element(heading, 'h2', desktopApp() ? 'Bitcoin public receiving key' : 'Bitcoin receiving key');
-  const { copy, restore, success } = copyButton(
-    heading,
-    'copy-key',
-    'Copy Bitcoin public receiving key',
-  );
+  element(heading, 'h2', desktopApp() ? coin.publicLabel : coin.shortLabel);
+  const { copy, restore, success } = copyButton(heading, 'copy-key', 'Copy ' + coin.publicLabel);
   element(screen, 'pre', receiving.receive).id = 'receiving-key';
   const error = element(screen, 'p', '', 'error');
   error.setAttribute('role', 'status');
@@ -506,7 +500,12 @@ function review() {
       reset();
       phase = 'closed';
       steps.hidden = true;
-      element(screen, 'h1', 'Bitcoin setup complete');
+      element(screen, 'h1', `${coin.name} setup complete`);
+      element(
+        screen,
+        'p',
+        'This preview keeps your key on this device. No payment account was connected.',
+      );
       button(screen, 'restart', 'Set up another account', chooseCoin);
     } catch {
       failed();

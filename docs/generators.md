@@ -2,6 +2,8 @@
 
 Use a maintained open-source project with a proven implementation of a wallet format that many people already use. No custom algorithms, private forks of generation code, or second implementation for desktop. A network stays unavailable until the checks below pass.
 
+The coin picker and permission screen use the same list in `src/generators.ts`. Each entry defines its wallet examples, backup format, permission text and checks for the receiving details. The local worker dispatches to the matching implementation in `src/generate.ts`. Both sides check the version, asset, network and format. An unknown combination stops setup. The tests allow only Bitcoin on regtest today.
+
 ## Bitcoin
 
 [Open-source libraries and credits](../THIRD-PARTY-NOTICES.md) is the single public list. Edit the reviewed dependency record, install the locked packages and run `npm run credits`. The build checks the generated file against the record and installed license texts. The desktop shell uses [Tauri](https://github.com/tauri-apps/tauri).

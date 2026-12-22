@@ -2,11 +2,7 @@ import { requireRegtest } from './regtest.ts';
 import { HARDENED_OFFSET, HDKey } from '@scure/bip32';
 import { entropyToMnemonic, mnemonicToSeedSync, validateMnemonic } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
-import { p2wpkh } from '@scure/btc-signer/payment.js';
-import { TEST_NETWORK } from '@scure/btc-signer/utils.js';
-
-const regtest = Object.freeze({ ...TEST_NETWORK, bech32: 'bcrt' });
-const versions = { private: 0x04358394, public: 0x043587cf };
+import { addressAt, versions } from './bitcoin.ts';
 const path = [HARDENED_OFFSET + 84, HARDENED_OFFSET + 1, HARDENED_OFFSET, 0];
 
 function receiveOnly(seed: Uint8Array): string {
@@ -22,23 +18,6 @@ function receiveOnly(seed: Uint8Array): string {
   } finally {
     key.wipePrivateData();
   }
-}
-
-export function addressAt(receive: string, index: number): string {
-  if (
-    !Number.isInteger(index) ||
-    index < 0 ||
-    index >= HARDENED_OFFSET ||
-    !receive.startsWith('tpub')
-  )
-    throw new Error('Invalid branch or position');
-  const node = HDKey.fromExtendedKey(receive, versions);
-  if (node.depth !== 4 || node.index !== 0 || node.privateKey !== null)
-    throw new Error('Expected a public receiving branch');
-  const child = node.deriveChild(index);
-  const bytes = child.publicKey;
-  if (!bytes || child.index !== index) throw new Error('Invalid receiving key');
-  return p2wpkh(bytes, regtest).address;
 }
 
 export function createBackup() {

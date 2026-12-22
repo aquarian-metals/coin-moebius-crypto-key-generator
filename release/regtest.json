@@ -1,6 +1,6 @@
 {
-  "version": "0.4.1-regtest.0",
+  "version": "0.5.0-regtest.0",
   "network": "regtest",
-  "sha256": "db997a40ef21c04d5a46f985c2a3df11bd1892a1adb30d51565da6aa98d184a9",
+  "sha256": "b101211304ef0e12b4003e14638ff4f967e8e06db924325bc9f5919dc97cd6c1",
   "workerSha256": "c0b844e59684262498957a7d3d1771b8f68c09158cbcf22702d45d5d856474f8"
 }
