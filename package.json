@@ -1,0 +1,31 @@
+{
+  "name": "coin-moebius-btc-generator",
+  "version": "0.1.0-regtest.0",
+  "description": "A browser-only Bitcoin receive account generator for isolated regtest tests",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.24.0 <25"
+  },
+  "scripts": {
+    "build": "node tools/build.mjs --regtest",
+    "start": "npm run build && node tools/serve.mjs",
+    "check": "tsc --noEmit",
+    "format": "prettier --write src test/*.mjs tools package.json tsconfig.json",
+    "format:check": "prettier --check src test/*.mjs tools package.json tsconfig.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "verify": "npm run format:check && npm run check && npm test && python3 test/browser.py",
+    "test:core": "npm run build && python3 test/browser.py --core"
+  },
+  "dependencies": {
+    "@scure/bip32": "2.5.0",
+    "@scure/bip39": "2.5.0",
+    "@scure/btc-signer": "2.5.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2"
+  }
+}
