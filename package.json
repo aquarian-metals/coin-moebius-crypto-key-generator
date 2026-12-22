@@ -1,6 +1,6 @@
 {
   "name": "coin-moebius-crypto-key-generator",
-  "version": "0.4.0-regtest.0",
+  "version": "0.4.1-regtest.0",
   "description": "Crypto Direct key generation for browser and desktop test accounts",
   "type": "module",
   "private": true,
@@ -21,6 +21,7 @@
     "verify": "npm run format:check && npm run check && npm test && python3 test/browser.py",
     "test:core": "npm run build && python3 test/browser.py --core",
     "release:check": "node tools/release.mjs",
+    "credits": "node tools/libraries.mjs",
     "libraries:review": "node tools/review-libraries.mjs",
     "desktop:probe": "cargo run --manifest-path src-tauri/Cargo.toml --release --locked --example offline_check",
     "package:source": "python3 tools/archives.py source",

@@ -11,7 +11,9 @@ source_files = """
 .gitignore .npmrc .nvmrc .prettierrc LICENSE README.md SECURITY.md THIRD-PARTY-NOTICES.md
 package.json package-lock.json tsconfig.json
 docs/generators.md docs/security/release.md docs/security/threat-model.md
-downloads/index.html release/bitcoin-libraries.json release/regtest.json
+downloads/index.html release/fonts.json release/bitcoin-libraries.json release/regtest.json
+src/fonts/cinzel-variable.woff2 src/fonts/jetbrains-mono-variable.woff2 src/fonts/lato-400.woff2 src/fonts/lato-700.woff2
+src/fonts/cinzel-OFL.txt src/fonts/jetbrainsmono-OFL.txt src/fonts/lato-OFL.txt
 src/account.ts src/backup.ts src/create.worker.ts src/delivery.mjs src/main.ts
 src/page.html src/permission.ts src/regtest.ts src/style.css
 src-tauri/Cargo.lock src-tauri/Cargo.toml src-tauri/build.rs src-tauri/tauri.conf.json
@@ -74,6 +76,13 @@ def downloads(output):
     if digest(page) != record["sha256"] or record["network"] != "regtest":
         raise ValueError("Check the test page")
     landing = Path("downloads/index.html").read_text()
+    document = page.decode("utf8")
+    header = re.search(r"<header>.*?</header>", document, re.S)[0]
+    styles = re.search(r"<style>.*?</style>", document, re.S)[0]
+    landing = landing.replace('<template id="app-header"></template>', header)
+    landing = landing.replace("<style>", styles + "\n    <style>", 1)
+    if landing.count(header) != 1 or landing.count(styles) != 1:
+        raise ValueError("Missing shared dashboard styles or brand")
     links = set(re.findall(r'href="(?!https:)([^"]+)"', landing))
     if links != {source_name, browser_name, sums_name, *platforms} or record["version"].split("-")[0] not in landing:
         raise ValueError("Review download links")

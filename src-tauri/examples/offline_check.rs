@@ -14,10 +14,10 @@ fn main() {
                 .on_document_title_changed(|view, title| {
                     match title.as_str() {
                         "CM_PASS" => {
-                            println!("PASS Desktop test account, three answers, public receiving key and decline");
+                            println!("PASS Dashboard fonts and logo, desktop test account, three answers, website directions, public key only and Done");
                             view.app_handle().exit(0);
                         },
-                        "CM_START" | "CM_RANDOM" | "CM_REVIEW" | "CM_ORIGIN" | "CM_HIDDEN" | "CM_POLICY" | "CM_NO_SECURE" => {
+                        "CM_STYLE" | "CM_START" | "CM_RANDOM" | "CM_REVIEW" | "CM_ORIGIN" | "CM_HIDDEN" | "CM_POLICY" | "CM_NO_SECURE" => {
                             eprintln!("FAIL {title}");
                             view.app_handle().exit(1);
                         },

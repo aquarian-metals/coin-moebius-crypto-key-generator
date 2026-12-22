@@ -28,19 +28,27 @@ export async function assemble(network) {
   const libraries = await verifiedLibraries();
   const worker = await bundle('src/create.worker.ts', libraries);
   const script = await bundle('src/main.ts', libraries, {
-    BTC_LIBRARIES: JSON.stringify(
-      libraries.packages.map(({ name, role, author, version, license, source }) => ({
-        name,
-        role,
-        author,
-        version,
-        license,
-        source,
-      })),
-    ),
     GENERATOR_SOURCE: JSON.stringify(worker),
   });
-  const css = (await readFile('src/style.css', 'utf8')).trim();
+  const fonts = new Map(Object.entries(JSON.parse(await readFile('release/fonts.json', 'utf8'))));
+  let css = (await readFile('src/style.css', 'utf8')).trim();
+  for (const match of css.matchAll(/url\(['"]?fonts\/([a-z0-9-]+\.woff2)['"]?\)/g)) {
+    const data = await readFile('src/fonts/' + match[1]);
+    if (data.toString('ascii', 0, 4) !== 'wOF2' || fonts.get(match[1]) !== digest(data, 'hex'))
+      throw new Error('Unreviewed font');
+    fonts.delete(match[1]);
+    css = css.replace(match[0], "url('data:font/woff2;base64," + data.toString('base64') + "')");
+  }
+  if (fonts.size) throw new Error('Missing dashboard font');
+  const references = [...css.matchAll(/url\(([^)]+)\)/gi)];
+  if (
+    /@import/i.test(css) ||
+    references.some(
+      ([, url]) =>
+        !/^(['"])(?:#cm-loop-(?:back|front)|data:font\/woff2;base64,[A-Za-z0-9+/]+=*)\1$/.test(url),
+    )
+  )
+    throw new Error('Unexpected external style reference');
   if (/<\/script/i.test(script) || /<\/style/i.test(css)) throw new Error('Invalid inline asset');
   const rules = [
     "default-src 'none'",
@@ -50,6 +58,7 @@ export async function assemble(network) {
     "form-action 'none'",
     "img-src 'none'",
     "frame-src 'none'",
+    'font-src data:',
     'worker-src blob:',
     "script-src 'sha256-" + digest(script, 'base64') + "'",
     "style-src 'sha256-" + digest(css, 'base64') + "'",
@@ -63,7 +72,6 @@ export async function assemble(network) {
     .replaceAll('>', '&gt;');
   const html = (await readFile('src/page.html', 'utf8'))
     .replace('LICENSE_PLACEHOLDER', () => notices)
-    .replace('VERSION_PLACEHOLDER', version.split('-')[0])
     .replace('POLICY_PLACEHOLDER', () => rules.join('; '))
     .replace(/<style>\s*<\/style>/, () => '<style>' + css + '</style>')
     .replace(/<script>\s*<\/script>/, () => '<script>' + script + '</script>');

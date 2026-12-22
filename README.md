@@ -1,23 +1,27 @@
 # Coin Moebius Crypto Key Generator
 
-**Crypto Direct** creates a Bitcoin test account in your browser or the offline Tauri app. They run exactly the same HTML, JavaScript and styles. The walkthrough ends with a choice about saving the public receiving key. Both choices are simulated. No account details leave the page through a network request. The page cannot take orders, view a balance, sign a payment or connect to Coin Moebius Cloud.
+**Crypto Direct** creates a Bitcoin test account in your browser or the offline Tauri app. They run exactly the same HTML, JavaScript and styles. The browser shows an agreement for the public receiving key. Saving is simulated. The offline desktop app ends with the public key and directions for adding it to Crypto Direct on the website. No account details leave the page through a network request. The page cannot take orders, view a balance, sign a payment or connect to Coin Moebius Cloud.
 
 **Only use this with Bitcoin Core regtest, a private test network with worthless coins.** Never reuse these words for real money. The test addresses are specific to regtest, but the words could control real funds if reused elsewhere. Never enter existing recovery words into this page.
 
 ## Run a local test
 
-Choose **Bitcoin** on the coin screen. The other planned networks have no active code. The hosted path needs no software installation by a merchant. During this trial a developer runs a local copy of Cloudflare’s Worker runtime.
+Choose **Bitcoin** on the coin screen. The hosted path needs no software installation by a merchant. During this trial a developer runs a local copy of Cloudflare’s Worker runtime.
 
 For offline use, start the matching Tauri test build. The Mac zip includes Intel and Apple silicon. Extract the Windows x64 ZIP with its WebView2 loader and use a system with Microsoft Edge WebView2 already installed. The Linux x64 Debian package needs WebKitGTK 4.1. These are private test packages. Verify the source and checksums before opening. Never disable system security to run a build.
 
-For contributors who want to run the Worker locally
+In the desktop app, finish the three word checks and copy the **Bitcoin public receiving key**. **Done** clears the screen and returns to the coin list. It does not open a website or send any account details.
+
+In the Crypto Direct mockup, go to **Providers → Crypto Direct → Bitcoin**. Choose **Already have your public receiving key? Enter it manually.** Paste the public test key into the field, choose **Continue**, check the same key on the agreement and choose **I agree and save**. Only the mockup changes. Never paste a recovery phrase or a private key into this field.
+
+### Browser test for contributors
 
 1. Use a current security-patched Node.js 24 release, at least the version in `.nvmrc`. Install the pinned packages with `npm ci`. This project disables package install scripts.
 2. Run `npm start` from the project directory. Open [the local setup page](http://127.0.0.1:4180/) directly. It only accepts the exact IPv4 loopback origin and path served by the test server. Stop the server with Control-C.
 3. Select **Bitcoin**. **See Bitcoin wallets** opens a list of examples. No consumer wallet has been verified with this private test. Choose **Create a new Bitcoin Account**.
 4. Record all 12 words in order. Anyone with the phrase can access the account. **Copy** writes the whole phrase to the device clipboard. **Show QR code** displays it for a trusted offline scanner. Both are optional. Never send the phrase to a website, search engine, support agent or personal wallet.
 5. Select **Continue**. For each of three different word numbers, select the right word from three choices. If a word doesn’t match, select another word for the same number. You can retry immediately.
-6. **Review** displays **Bitcoin payment agreement** immediately. **Copy** beside the Bitcoin receiving key copies just that public key. **View technical details** shows the fields that would be used to monitor payments. This key allows observation of incoming payments but cannot authorize spending.
+6. In the browser, **Review** displays **Bitcoin payment agreement** immediately. **Copy** beside the Bitcoin receiving key copies just that public key. **View technical details** shows the fields that would be used to monitor payments. This key allows observation of incoming payments but cannot authorize spending.
 7. **I agree** completes the local preview. It never saves or sends the key. **I don’t agree** opens a warning that leaving means starting setup again. **Go back** preserves the current review. **Leave without saving** clears it.
 
 A clipboard may sync or retain a copy after setup closes. The page cannot cancel a pending copy or clear the operating system’s clipboard. Clear the clipboard and any history yourself after copying. QR codes contain the full text with no encryption. Anyone who sees or photographs the code can read the phrase.
@@ -58,9 +62,13 @@ Only the external receiving branch is included. The record omits the account par
 
 ## Security and scope
 
-The temporary browser worker uses [@scure/bip39](https://github.com/paulmillr/scure-bip39), [@scure/bip32](https://github.com/paulmillr/scure-bip32) and [@scure/btc-signer](https://github.com/paulmillr/scure-btc-signer). The worker checks the receiving key against the words before sending them to the page. The page receives the words once and checks the first address against the public branch before disclosure. The first page and its build process are trusted in this trial. A compromised publisher or device could see the words. JavaScript cannot guarantee that every copy is erased from memory.
+See the [open-source libraries and credits](THIRD-PARTY-NOTICES.md). The worker checks the receiving key against the words before sending them to the page. The page receives the words once and checks the first address against the public branch before disclosure. The first page and its build process are trusted in this trial. A compromised publisher or device could see the words. JavaScript cannot guarantee that every copy is erased from memory.
 
 There is no live build, account import, dashboard save, checkout, payment watcher service or hosted release. See [how to report a concern](SECURITY.md), [the trust boundaries and tests](docs/security/threat-model.md), the [MIT license](LICENSE) and [third-party notices](THIRD-PARTY-NOTICES.md).
+
+## Dashboard styles
+
+The setup page uses the Coin Moebius dashboard logo and its four original font files. The build embeds the fonts into the checked stylesheet and keeps all external requests blocked. The desktop icons use the website’s official 512-pixel icon. Run the browser and desktop tests to check that the fonts load offline.
 
 ## Desktop builds
 
@@ -77,7 +85,7 @@ npm run desktop:build
 npm run desktop:check -- /path/to/extracted/executable
 ```
 
-The release build packages the app for the host OS. The separate probe launches its own window, creates a test account, checks three choices and opens the decline dialog. It logs no recovery words. The probe is excluded from the generator binary.
+The release build packages the app for the host OS. The separate probe launches its own window, creates a test account, checks three choices and checks the website directions and clears the public key with Done. It logs no recovery words. The probe is excluded from the generator binary.
 
 The app loads the document through a local WebView protocol. `src-tauri/build.rs` checks the page, policy, network, version and digest before embedding it. The stock Tauri asset list contains only the manifest. It never serves an alternative generator. No JavaScript bridge commands, plugins, remote start page or updater are configured. The desktop check looks for the approved HTML bytes in the executable. Run the actual interface too.
 

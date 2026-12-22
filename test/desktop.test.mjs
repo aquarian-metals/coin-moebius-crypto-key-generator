@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import decodeQR from 'qr/decode.js';
 import { paintCode } from '../src/backup.ts';
-import { assertLibraries, verifiedLibraries, checkBundle } from '../tools/libraries.mjs';
+import {
+  assertLibraries,
+  verifiedLibraries,
+  checkBundle,
+  libraryNotices,
+} from '../tools/libraries.mjs';
 import { embeddedCopies } from '../tools/desktop-check.mjs';
 import { approvedRelease } from '../tools/release.mjs';
 const json = (file) => readFile(file, 'utf8').then(JSON.parse);
@@ -30,6 +35,14 @@ test('only reviewed Bitcoin libraries and credited versions enter the generator'
   const pkg = await json('package.json');
   const lock = await json('package-lock.json');
   const notices = await readFile('THIRD-PARTY-NOTICES.md', 'utf8');
+  assert.equal(await libraryNotices(p, lock), notices);
+  for (const row of p.packages) {
+    assert.equal(notices.split('## ' + row.name + ' ' + row.version).length, 2);
+    assert.ok(notices.includes('[' + row.author + '](' + row.source + ') · ' + row.role));
+  }
+  const revised = structuredClone(p);
+  revised.packages[0].role = 'Updated library role';
+  assert.match(await libraryNotices(revised, lock), /Updated library role/);
   for (const change of [
     { license: 'unknown' },
     { author: '' },

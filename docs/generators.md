@@ -4,7 +4,7 @@ Use a maintained open-source project with a proven implementation of a wallet fo
 
 ## Bitcoin
 
-We use Paul Miller’s [scure-bip39](https://github.com/paulmillr/scure-bip39) for recovery words, [scure-bip32](https://github.com/paulmillr/scure-bip32) for the receiving branch and [scure-btc-signer](https://github.com/paulmillr/scure-btc-signer) for addresses. His [qr](https://github.com/paulmillr/qr) draws the optional transfer code. The shell uses [Tauri](https://github.com/tauri-apps/tauri). The wizard credits each direct JavaScript dependency under **Open-source tools**. The full JavaScript notices are also available there, offline.
+[Open-source libraries and credits](../THIRD-PARTY-NOTICES.md) is the single public list. Edit the reviewed dependency record, install the locked packages and run `npm run credits`. The build checks the generated file against the record and installed license texts. The desktop shell uses [Tauri](https://github.com/tauri-apps/tauri).
 
 All three Bitcoin packages share a maintainer. Treat a compromise of that publisher as a risk across all three. Review the exact changes and release provenance. A recent release, popularity or a prior review alone cannot establish safety.
 

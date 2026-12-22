@@ -46,12 +46,8 @@ def select_bitcoin(page):
     assert not page.locator("#begin, .words, #record").count()
     check_copy(page)
     assert page.locator("#bitcoin .symbol svg path").count() == 1
-    page.locator(".credits > summary").click()
-    assert page.locator(".credit-list > div").count() == 4
-    assert "Paul Miller" in page.locator(".credit-list").inner_text()
-    assert "## @scure/bip39 2.5.0" in page.locator(".credits .licenses").text_content()
     page.locator("#bitcoin").click()
-    assert not page.locator(".credits").count()
+
     assert "12-word recovery phrase" in page.locator("#screen").inner_text()
     assert page.locator("#wallets").inner_text() == "See Bitcoin wallets"
     assert not page.locator(".wallets").is_visible()
@@ -366,7 +362,15 @@ def happy(browser, url, width, height, offline=True):
             full_page=True,
         )
     ctx.set_offline(offline)
-    page.locator(".later summary").click()
+    assert not page.locator(".credits, .later, footer, #screen details").count()
+    assert "Open-source tools" not in page.locator("body").inner_text()
+    assert "Which coins are coming next?" not in page.locator("body").inner_text()
+    assert page.evaluate("""async () => {
+        const fonts = await Promise.all(['700 25px Cinzel', '400 16px Lato', '700 16px Lato', '400 13px "JetBrains Mono"'].map(f => document.fonts.load(f)))
+        const face = selector => getComputedStyle(document.querySelector(selector)).fontFamily.split(',')[0].toLowerCase()
+        return fonts.every(matches => matches.length && matches.every(f => f.status === 'loaded')) &&
+            face('h1') === 'cinzel' && face('#bitcoin') === 'lato' && !!document.querySelector('.brand .coin-logo__node')
+    }""")
     assert page.locator("#screen button").count() == 1
     fits(page)
     select_bitcoin(page)
@@ -410,6 +414,7 @@ def happy(browser, url, width, height, offline=True):
     branch = independent(words)
     state_empty(page, url)
     assert page.locator("#receiving-key").inner_text() == branch.to_public().to_base58()
+    assert page.locator("#receiving-key").evaluate("el => getComputedStyle(el).fontFamily.toLowerCase().includes('jetbrains mono')")
     assert not page.locator("#record").is_visible()
     check_copy(page)
     page.locator("#screen details summary").click()

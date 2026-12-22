@@ -5,14 +5,6 @@ import { disclosure, isReceiving, publicDetails, type Receiving } from './permis
 import { requireRegtest } from './regtest.ts';
 
 declare const GENERATOR_SOURCE: string;
-declare const BTC_LIBRARIES: readonly {
-  name: string;
-  role: string;
-  author: string;
-  version: string;
-  license: string;
-  source: string;
-}[];
 const screen = document.querySelector<HTMLElement>('#screen')!;
 const steps = document.querySelector<HTMLOListElement>('#steps')!;
 type Phase = 'choose' | 'start' | 'busy' | 'backup' | 'verify' | 'review' | 'closed';
@@ -54,6 +46,9 @@ function cleanupWorker() {
   if (workerUrl) URL.revokeObjectURL(workerUrl);
   workerUrl = undefined;
 }
+function desktopApp() {
+  return location.href === 'cmsetup://localhost/' || location.href === 'https://cmsetup.localhost/';
+}
 function eligible() {
   return (
     window.isSecureContext &&
@@ -63,8 +58,7 @@ function eligible() {
     (location.protocol === 'file:' || !navigator.serviceWorker?.controller) &&
     !location.href.includes('?') &&
     !location.href.includes('#') &&
-    (location.href === 'cmsetup://localhost/' ||
-      location.href === 'https://cmsetup.localhost/' ||
+    (desktopApp() ||
       (location.protocol === 'http:' &&
         location.hostname === '127.0.0.1' &&
         location.href === location.origin + '/') ||
@@ -144,22 +138,6 @@ function actions() {
   button(footer, 'cancel', 'Cancel setup', () => stop(), 'secondary');
   return footer;
 }
-function credits() {
-  const info = element(screen, 'details', '', 'credits');
-  element(info, 'summary', 'Open-source tools');
-  const list = element(info, 'div', '', 'credit-list');
-  for (const lib of BTC_LIBRARIES) {
-    const item = element(list, 'div');
-    element(item, 'strong', lib.name + ' ' + lib.version);
-    element(item, 'span', lib.role);
-    element(item, 'small', lib.author + ' · ' + lib.license);
-    element(item, 'code', lib.source);
-  }
-  const licenses = element(info, 'details');
-  element(licenses, 'summary', 'License notices');
-  const source = document.querySelector<HTMLTemplateElement>('#licenses')!;
-  element(licenses, 'div', source.content.textContent ?? '', 'licenses');
-}
 function chooseCoin() {
   reset();
   requireRegtest();
@@ -168,6 +146,7 @@ function chooseCoin() {
       'We couldn’t start setup',
       'Open this page in a new tab. If setup still won’t open, try another browser.',
     );
+  if (desktopApp()) steps.lastElementChild!.textContent = 'Copy key';
   screenFor('choose', 0, 'Get paid straight to your wallet.', 0);
   steps.hidden = true;
   element(screen, 'p', 'Which coin would you like to accept?');
@@ -178,10 +157,6 @@ function chooseCoin() {
   element(label, 'strong', 'Bitcoin');
   element(label, 'small', 'BTC');
   element(btc, 'span', '→', 'arrow').setAttribute('aria-hidden', 'true');
-  const more = element(screen, 'details', '', 'later');
-  element(more, 'summary', 'Which coins are coming next?');
-  element(more, 'p', 'We plan to add Bitcoin Cash, Monero, Zano and Ethereum.');
-  credits();
 }
 function walletList() {
   const trigger = button(
@@ -434,21 +409,32 @@ function ask() {
 }
 function review() {
   if (!receiving || phase !== 'verify' || quiz.length) return failed();
-  screenFor('review', 3, 'Bitcoin payment agreement', 0);
-  element(
-    screen,
-    'p',
-    'I allow Coin Moebius to save my Bitcoin public receiving key to create a new address for each order and monitor payments.',
-    'agreement',
-  ).id = 'terms';
-  element(
-    screen,
-    'p',
-    'This key shows past and future payments. It can’t spend your bitcoin. We never keep your recovery phrase or private keys.',
-    'privacy',
-  );
+  if (desktopApp()) {
+    screenFor('review', 3, 'Add Bitcoin to Crypto Direct', 0);
+    element(screen, 'p', 'On the Coin Moebius website, go to Providers → Crypto Direct → Bitcoin.');
+    element(
+      screen,
+      'p',
+      'Select “Already have your public receiving key? Enter it manually.” Paste this key, choose Continue, then “I agree and save”.',
+      'privacy',
+    );
+  } else {
+    screenFor('review', 3, 'Bitcoin payment agreement', 0);
+    element(
+      screen,
+      'p',
+      'I allow Coin Moebius to save my Bitcoin public receiving key to create a new address for each order and monitor payments.',
+      'agreement',
+    ).id = 'terms';
+    element(
+      screen,
+      'p',
+      'This key shows past and future payments. It can’t spend your bitcoin. We never keep your recovery phrase or private keys.',
+      'privacy',
+    );
+  }
   const heading = element(screen, 'div', '', 'heading-row');
-  element(heading, 'h2', 'Bitcoin receiving key');
+  element(heading, 'h2', desktopApp() ? 'Bitcoin public receiving key' : 'Bitcoin receiving key');
   const { copy, restore, success } = copyButton(
     heading,
     'copy-key',
@@ -479,6 +465,10 @@ function review() {
       copy.disabled = false;
     }
   };
+  if (desktopApp()) {
+    button(screen, 'done', 'Done', chooseCoin);
+    return;
+  }
   const technical = element(screen, 'details');
   element(technical, 'summary', 'View technical details');
   element(technical, 'pre', JSON.stringify(publicDetails(receiving), null, 2)).id = 'record';
