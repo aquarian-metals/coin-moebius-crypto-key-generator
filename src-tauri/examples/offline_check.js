@@ -50,7 +50,7 @@
       .click();
   }
   words.fill('');
-  const live = el('.tag').innerText === 'Real Bitcoin';
+  const live = !el('.tag');
   if (live && !/^bc1q[0-9a-z]{38}$/.test(el('#first-address')?.innerText ?? ''))
     return end('CM_REVIEW');
   if (

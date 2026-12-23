@@ -15,7 +15,8 @@ def exercise(browser, width):
     for event in ("console","pageerror","websocket","popup","download"):
         page.on(event, lambda _: events.append("unexpected"))
     page.goto(url)
-    assert page.locator(".tag").text_content() == "Real Bitcoin"
+    assert not page.locator(".tag").count()
+    assert page.title() == "Coin Moebius Crypto Key Generator"
     page.locator("#bitcoin").click()
     page.locator("#begin").click()
     page.locator("#hide").wait_for()

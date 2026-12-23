@@ -71,8 +71,14 @@ export async function assemble(network) {
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;');
-  const html = (await readFile('src/page.html', 'utf8'))
-    .replaceAll('Test mode', network === 'mainnet' ? 'Real Bitcoin' : 'Test mode')
+  const template = await readFile('src/page.html', 'utf8');
+  const page =
+    network === 'mainnet'
+      ? template
+          .replace(' · Test mode</title>', '</title>')
+          .replace('<strong class="tag">Test mode</strong>', '')
+      : template;
+  const html = page
     .replace('LICENSE_PLACEHOLDER', () => notices)
     .replace('POLICY_PLACEHOLDER', () => rules.join('; '))
     .replace(/<style>\s*<\/style>/, () => '<style>' + css + '</style>')

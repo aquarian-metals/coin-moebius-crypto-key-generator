@@ -54,7 +54,31 @@ function cleanupWorker() {
 function desktopApp() {
   return location.href === 'cmsetup://localhost/' || location.href === 'https://cmsetup.localhost/';
 }
+const dashboardOrigin =
+  network === 'mainnet' &&
+  window.parent !== window &&
+  window.top === window.parent &&
+  window.origin === 'null' &&
+  location.protocol === 'https:' &&
+  /^\/crypto-direct\/generator\/[0-9a-f]{64}$/.test(location.pathname)
+    ? location.origin === 'https://api.coinmoebius.com'
+      ? 'https://app.coinmoebius.com'
+      : location.origin === 'https://api.coinmoebius.test'
+        ? 'https://app.coinmoebius.test'
+        : ''
+    : '';
+let setupStore = '';
 function eligible() {
+  if (dashboardOrigin)
+    return (
+      window.isSecureContext &&
+      !window.opener &&
+      !window.name &&
+      !location.search &&
+      !location.hash &&
+      typeof Worker === 'function' &&
+      typeof crypto?.getRandomValues === 'function'
+    );
   return (
     window.isSecureContext &&
     window.top === window &&
@@ -98,6 +122,10 @@ function stop(heading = 'Setup closed', message = 'Nothing was saved.') {
   steps.hidden = true;
   element(screen, 'h1', heading);
   element(screen, 'p', message);
+  if (dashboardOrigin) {
+    if (heading === 'Setup closed') window.parent.postMessage({ type: 'cancel' }, dashboardOrigin);
+    return;
+  }
   if (eligible()) button(screen, 'restart', 'Start over', chooseCoin);
 }
 function alive() {
@@ -136,7 +164,7 @@ function screenFor(stage: Phase, step: number, heading: string, seconds: number)
   }
   const title = element(screen, 'h1', heading);
   title.tabIndex = -1;
-  title.focus();
+  if (!dashboardOrigin || navigator.userActivation.isActive) title.focus();
 }
 function actions() {
   const footer = element(screen, 'div', '', 'actions');
@@ -430,7 +458,7 @@ function ask() {
 function review() {
   if (!receiving || phase !== 'verify' || quiz.length) return failed();
   const coin = generatorFor(receiving.profile);
-  const copyOnly = desktopApp() || network === 'mainnet';
+  const copyOnly = !dashboardOrigin && (desktopApp() || network === 'mainnet');
   if (copyOnly) {
     screenFor('review', 3, `Add ${coin.name} to Crypto Direct`, 0);
     element(
@@ -451,10 +479,23 @@ function review() {
   } else {
     screenFor('review', 3, `${coin.name} payment agreement`, 0);
     element(screen, 'p', coin.agreement, 'agreement').id = 'terms';
-    element(screen, 'p', coin.privacy, 'privacy');
+    if (dashboardOrigin) {
+      element(screen, 'h2', 'What we save');
+      element(
+        screen,
+        'p',
+        `We save the public receiving key below for ${setupStore}. It lets us see past and future payments to this account. It can’t be used to spend your ${coin.spendingUnit}.`,
+      );
+      element(screen, 'h2', 'What stays private');
+      element(
+        screen,
+        'p',
+        'We don’t keep a copy of your recovery phrase (seed phrase), your private keys or any other private wallet details.',
+      );
+    } else element(screen, 'p', coin.privacy, 'privacy');
   }
   const heading = element(screen, 'div', '', 'heading-row');
-  element(heading, 'h2', copyOnly ? coin.publicLabel : coin.shortLabel);
+  element(heading, 'h2', copyOnly || dashboardOrigin ? coin.publicLabel : coin.shortLabel);
   const { copy, restore, success } = copyButton(heading, 'copy-key', 'Copy ' + coin.publicLabel);
   element(screen, 'pre', receiving.receive).id = 'receiving-key';
   const error = element(screen, 'p', '', 'error');
@@ -487,7 +528,16 @@ function review() {
   }
   const technical = element(screen, 'details');
   element(technical, 'summary', 'View technical details');
-  element(technical, 'pre', JSON.stringify(publicDetails(receiving), null, 2)).id = 'record';
+  if (dashboardOrigin) {
+    for (const [label, value] of [
+      ['Network', coin.name],
+      ['Currency', coin.profile.asset],
+      ['Address format', 'Native SegWit'],
+      ['Access', 'View only'],
+    ] as const)
+      element(technical, 'p', label + ' · ' + value);
+    element(technical, 'pre', receiving.first).id = 'first-address';
+  } else element(technical, 'pre', JSON.stringify(publicDetails(receiving), null, 2)).id = 'record';
   const row = element(screen, 'div', '', 'actions');
   const warning = element(screen, 'dialog');
   element(warning, 'h2', 'Leave without saving?').id = 'leave-title';
@@ -518,8 +568,13 @@ function review() {
     )
       return;
     try {
-      disclosure(receiving, true);
+      const approved = disclosure(receiving, true);
       reset();
+      if (dashboardOrigin) {
+        phase = 'closed';
+        window.parent.postMessage({ type: 'approved', ...approved }, dashboardOrigin);
+        return;
+      }
       phase = 'closed';
       steps.hidden = true;
       element(screen, 'h1', `${coin.name} setup complete`);
@@ -578,4 +633,34 @@ window.addEventListener('unhandledrejection', (e) => {
   e.preventDefault();
   failed();
 });
-chooseCoin();
+if (dashboardOrigin && eligible()) {
+  document.documentElement.classList.add('embedded');
+  screen.replaceChildren();
+  window.addEventListener('message', (event: MessageEvent) => {
+    if (
+      !event.isTrusted ||
+      event.source !== window.parent ||
+      event.origin !== dashboardOrigin ||
+      event.data?.type !== 'setup' ||
+      phase !== 'start' ||
+      !alive()
+    )
+      return;
+    const coin = generators.find((item) => item.profile.asset === event.data.asset);
+    if (
+      !coin ||
+      typeof event.data.store !== 'string' ||
+      !event.data.store ||
+      event.data.store.length > 256
+    )
+      return failed();
+    setupStore = event.data.store;
+    new ResizeObserver(() =>
+      window.parent.postMessage(
+        { type: 'resize', height: Math.ceil(document.body.getBoundingClientRect().height) },
+        dashboardOrigin,
+      ),
+    ).observe(document.body);
+    begin(coin);
+  });
+} else chooseCoin();

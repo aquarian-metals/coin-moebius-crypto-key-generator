@@ -647,3 +647,47 @@ button.copied {
     font-size: 15px;
   }
 }
+
+.embedded,
+.embedded body {
+  background: transparent;
+  min-height: 0;
+  padding: 0;
+}
+.embedded header {
+  display: none;
+}
+.embedded main {
+  margin: 0 auto;
+}
+.embedded section {
+  border: 0;
+  box-shadow: none;
+  background: none;
+  padding: 0;
+  gap: 14px;
+}
+.embedded h2 {
+  font: 700 16px/1.4 var(--cm-font-body);
+}
+.embedded #copy-reminder:empty {
+  display: none;
+}
+.embedded .notice {
+  display: none;
+}
+.embedded .agreement {
+  font-size: 18px;
+}
+.embedded .actions {
+  margin: 0;
+  padding-top: 14px;
+}
+@media (max-width: 620px) {
+  .embedded section {
+    gap: 10px;
+  }
+  .embedded .agreement {
+    font-size: 16px;
+  }
+}

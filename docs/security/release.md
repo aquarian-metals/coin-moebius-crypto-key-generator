@@ -1,6 +1,6 @@
 # Checking a release
 
-Each network has a separate pinned build. Run `npm run build:mainnet` and `npm run check:mainnet` for the real Bitcoin file. Compare its bytes with [the mainnet release record](../../release/mainnet.json), the offline desktop build and the copy offered for download. Use a separately supplied fingerprint. An operator with permission to replace the Dashboard could replace its fingerprint too. Never serve the generator as an active page in the Dashboard.
+Each network has a separate pinned build. Run `npm run build:mainnet` and `npm run check:mainnet` for the Bitcoin mainnet file. Compare its bytes with [the mainnet release record](../../release/mainnet.json), the offline desktop build and the copy offered for download. Use a separately supplied fingerprint. An operator with permission to replace the Dashboard could replace its fingerprint too. Keep the generator outside the Dashboard origin. For browser setup verify the separate API response, frame restrictions, exact release hash, sender checks and explicit approval with a disposable account. The browser path depends on both publishers. The independent hosting controls below remain a separate deployment requirement for wider access.
 
 ## Test builds
 
@@ -16,7 +16,7 @@ There is one test release for two ways to start setup. The online path runs loca
 
 ## Before any hosted trial
 
-The local implementation deliberately rejects public origins. The steps below need separate authorization and a new reviewed build. They describe a future test with worthless coins.
+The loopback test build rejects public origins. The steps below need separate authorization and a new reviewed build. They describe a future test with worthless coins.
 
 | Who | Access needed | What must stay out of reach |
 | --- | --- | --- |
@@ -33,6 +33,9 @@ Cloudflare’s [Workers permissions](https://developers.cloudflare.com/workers/a
 5. From outside the account, compare actual uncached bytes and headers to the trusted release. Check alternate URLs, stale versions and rollback. On mismatch, stop setup and investigate. Monitoring can detect some changes and cannot guarantee what each visitor received.
 
 ## Desktop package checks
+
+For a mainnet release, put the versioned Mac and Windows ZIP files and Linux Debian package in one directory. Run `python3 tools/archives.py mainnet <directory>`. It verifies the embedded HTML, adds source and checksums and links back to the Dashboard. Verify each file again after hosting it. Keep the test downloads separate.
+
 
 Run the [generator review](../generators.md) before updating any locked version. Record the verified HTML, Worker, source, executable and package digests outside the editable project. Compare the downloaded packages with those records. If the only copy of a checksum travels with the package, it can show a mismatch but cannot authenticate the publisher. This private trial has no trusted public signatures.
 

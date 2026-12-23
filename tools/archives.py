@@ -36,8 +36,8 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def source(output):
-    with zipfile.ZipFile(output / source_name, "w") as package:
+def source(output, name_for_archive=source_name):
+    with zipfile.ZipFile(output / name_for_archive, "w") as package:
         for name in sorted(source_files):
             path = Path(name)
             if path.resolve() != Path.cwd() / path:
@@ -48,7 +48,7 @@ def source(output):
             item = zipfile.ZipInfo("coin-moebius-crypto-key-generator/" + name)
             item.external_attr = 0o100644 << 16
             package.writestr(item, data, compress_type=zipfile.ZIP_DEFLATED)
-    print(source_name, len(source_files), "files")
+    print(name_for_archive, len(source_files), "files")
 
 
 def linux_binary(data):
@@ -70,12 +70,19 @@ def linux_binary(data):
     raise ValueError("Missing Linux binary")
 
 
-def downloads(output):
-    page = Path("dist/index.html").read_bytes()
-    record = json.loads(Path("release/regtest.json").read_text())
-    if digest(page) != record["sha256"] or record["network"] != "regtest":
-        raise ValueError("Check the test page")
+def downloads(output, mainnet=False):
+    network = "mainnet" if mainnet else "regtest"
+    page = Path("dist/mainnet/index.html" if mainnet else "dist/index.html").read_bytes()
+    record = json.loads(Path(f"release/{network}.json").read_text())
+    if digest(page) != record["sha256"] or record["network"] != network:
+        raise ValueError("Check the generator fingerprint")
+    version = record["version"].split("-")[0]
+    names = [name.replace("-test", "-" + version) if mainnet else name for name in platforms]
+    source_file = source_name.replace("-test", "-" + version) if mainnet else source_name
+    entry = "/dashboard/providers/crypto-direct" if mainnet else browser_name
     landing = Path("downloads/index.html").read_text()
+    for before, after in zip([source_name, browser_name, *platforms], [source_file, entry, *names]):
+        landing = landing.replace(before, after)
     document = page.decode("utf8")
     header = re.search(r"<header>.*?</header>", document, re.S)[0]
     styles = re.search(r"<style>.*?</style>", document, re.S)[0]
@@ -84,15 +91,15 @@ def downloads(output):
     if landing.count(header) != 1 or landing.count(styles) != 1:
         raise ValueError("Missing shared dashboard styles or brand")
     links = set(re.findall(r'href="(?!https:)([^"]+)"', landing))
-    if links != {source_name, browser_name, sums_name, *platforms} or record["version"].split("-")[0] not in landing:
+    if links != {source_file, entry, sums_name, *names} or record["version"].split("-")[0] not in landing:
         raise ValueError("Review download links")
-    for name in platforms:
+    for name in names:
         path = output / name
         if not path.is_file() or path.is_symlink():
             raise ValueError(name)
         if name.endswith(".zip"):
             with zipfile.ZipFile(path) as z:
-                windows = name == platforms[1]
+                windows = name == names[1]
                 suffix = ".exe" if windows else "/MacOS/coin-moebius-generator"
                 if windows and "WebView2Loader.dll" not in z.namelist():
                     raise ValueError("Missing WebView2 loader")
@@ -101,10 +108,13 @@ def downloads(output):
                     raise ValueError(name)
         elif linux_binary(path.read_bytes()).count(page) != 1:
             raise ValueError(name)
-    source(output)
-    (output / browser_name).write_bytes(page)
-    (output / "Crypto-Direct.html").write_text(landing)
-    files = ["Crypto-Direct.html", browser_name, *platforms, source_name]
+    source(output, source_file)
+    index = "index.html" if mainnet else "Crypto-Direct.html"
+    files = [index, *names, source_file]
+    if not mainnet:
+        (output / browser_name).write_bytes(page)
+        files.append(browser_name)
+    (output / index).write_text(landing)
     listing = "".join(f"{digest((output / name).read_bytes())}  {name}\n" for name in files)
     (output / sums_name).write_text(listing)
     print(listing, end="")
@@ -113,4 +123,4 @@ def downloads(output):
 if __name__ == "__main__":
     destination = Path(sys.argv[2] if len(sys.argv) > 2 else "dist/downloads")
     destination.mkdir(parents=True, exist_ok=True)
-    {"source": source, "downloads": downloads}[sys.argv[1]](destination)
+    {"source": source, "downloads": downloads, "mainnet": lambda out: downloads(out, True)}[sys.argv[1]](destination)

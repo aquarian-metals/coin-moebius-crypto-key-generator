@@ -35,7 +35,7 @@ pub fn window(app: &tauri::App) -> WebviewWindowBuilder<'_, tauri::Wry, tauri::A
     let entry = WebviewUrl::CustomProtocol(ENTRY.parse().unwrap());
     WebviewWindowBuilder::new(app, "setup", entry)
         .title(if cfg!(feature = "mainnet") {
-            "Coin Moebius Crypto Key Generator · Real Bitcoin"
+            "Coin Moebius Crypto Key Generator"
         } else {
             "Coin Moebius Crypto Key Generator · Test mode"
         })

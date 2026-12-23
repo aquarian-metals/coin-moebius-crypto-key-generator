@@ -1,10 +1,16 @@
 # Coin Moebius Crypto Key Generator
 
-The Coin Moebius Crypto Key Generator creates a separate account and backup for each coin. Bitcoin is first. The offline browser file and desktop app use the same code. Only your public receiving key belongs in Crypto Direct. Nothing on the setup page sends account data over the network, accepts payments or spends funds.
+The Coin Moebius Crypto Key Generator creates a separate account and backup for each coin. Bitcoin is first. The browser and desktop app use the same code. The generator cannot take payments or spend funds.
 
-## Bitcoin account for real payments
+## Bitcoin setup
 
-Check the release fingerprint before opening the file. Open the HTML file locally in your browser or use the desktop app for the same release. Look for **Real Bitcoin**. Select **Bitcoin**, create an account, record all 12 words in order and answer the three backup questions. Keep the words private. The generator never asks for an existing backup.
+In the Dashboard, choose **Providers → Crypto Direct**, select your store and choose **Set up** next to Bitcoin. **Create a new Bitcoin Account** starts in your browser. Record the 12 words offline and answer the three questions. Check the receiving key and first address. Only if you agree does the generator pass the public receiving key and account format to the Dashboard. The words and private keys stay in the generator.
+
+## Offline setup
+
+Use **Download the desktop app** if you prefer to create the account offline.
+
+Check the release fingerprint before opening the file. Open the HTML file locally in your browser or use the desktop app for the same release. If you see **Test mode**, use that file only for practice. Select **Bitcoin**, create an account, record all 12 words in order and answer the three backup questions. Keep the words private. The generator never asks for an existing backup.
 
 Select **Copy key**. In the Dashboard, open **Providers → Crypto Direct → Bitcoin**, choose **Enter it manually** and paste only the public receiving key starting with `xpub`. Compare the key and first address before you agree. Only the Dashboard can save the key. The generator cannot spend your bitcoin or recover your backup. Use a separate Bitcoin wallet to spend. To restore the account, choose native SegWit (BIP84), account zero, with no extra passphrase. The public receiving branch is `m/84'/0'/0'/0`.
 

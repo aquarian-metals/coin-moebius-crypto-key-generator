@@ -8,7 +8,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'"
     />
-    <meta name="version" content="0.5.0" />
+    <meta name="version" content="0.7.0" />
     <title>Crypto Direct · Coin Moebius</title>
     <style>
       footer,
@@ -31,6 +31,9 @@
       }
       a:hover {
         text-decoration: underline;
+      }
+      #bitcoin:not(:target) {
+        display: none;
       }
       .open {
         justify-content: center;
@@ -162,6 +165,18 @@
           >Open in browser
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
         ></a>
+        <div id="bitcoin">
+          <h2>Find your Bitcoin public receiving key</h2>
+          <p>
+            In the desktop app, select Bitcoin. Save your recovery words offline and answer the
+            three questions. On the last screen, choose Copy key.
+          </p>
+          <p>
+            In Crypto Direct, choose Enter it manually and paste the public receiving key. It starts
+            with <b>xpub</b>. Compare the key and first address before you agree. Never paste your
+            recovery words or a private key.
+          </p>
+        </div>
         <h2>Download for offline use</h2>
         <ul>
           <li>

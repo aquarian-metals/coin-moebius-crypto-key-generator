@@ -29,7 +29,8 @@ test('each build has its own reviewed page and refuses the other network', async
   const live = await approvedRelease(undefined, 'mainnet');
   const offline = await assemble('mainnet');
   assert.ok(offline.html === live.html.toString());
-  assert.ok(offline.html.includes('Real Bitcoin') && !offline.html.includes('>Test mode<'));
+  assert.ok(offline.html.includes('<title>Coin Moebius Crypto Key Generator</title>'));
+  assert.ok(!offline.html.includes('class="tag"') && !offline.html.includes('>Test mode<'));
   assert.ok(offline.manifest.policy.includes("connect-src 'none'"));
   await assert.rejects(approvedRelease('dist/index.html', 'mainnet'));
   await assert.rejects(approvedRelease('dist/mainnet/index.html', 'regtest'));
