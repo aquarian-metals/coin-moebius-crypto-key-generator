@@ -1,10 +1,10 @@
 # Review and reporting
 
-This is an experimental browser generator for a private Bitcoin Core regtest chain. Treat every generated phrase as disposable. A BIP39 phrase is portable across networks. Never reuse one outside a disposable test.
+The two builds have separate release fingerprints. Use disposable accounts for every automated check, including checks of the real Bitcoin format. Never reuse test words. Keep real recovery words offline. Only the public receiving branch is intended for the Dashboard.
 
 Report concerns privately to the project owner. Provide versions, the affected boundary, how to reproduce with harmless data and expected vs. actual behavior. Never include wallet words, private keys, unredacted public branches, customer information or real credentials.
 
-- Critical findings include disclosure of spending data, destination substitution, or any live payment path. Stop the test, isolate the build and withhold distribution until independently retested.
+- Critical findings include disclosure of spending data, destination substitution, or any payment or signing path in the generator. Stop the test, isolate the build and withhold distribution until independently retested.
 - High findings include unauthorized export, replay of closed sessions, address mismatch, delivery of an unapproved release, failure to isolate the setup host, or a missing security control that exposes material. Block the affected flow.
 - Medium findings include a recoverable interruption with no exposure. Fix and add a regression test.
 - Cosmetic requests that affect no safety decision belong in product review.

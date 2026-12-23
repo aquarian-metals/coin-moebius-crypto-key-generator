@@ -1,9 +1,14 @@
-import { requireRegtest } from './regtest.ts';
+import { requireNetwork, network } from './network.ts';
 import { HARDENED_OFFSET, HDKey } from '@scure/bip32';
 import { entropyToMnemonic, mnemonicToSeedSync, validateMnemonic } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { addressAt, versions } from './bitcoin.ts';
-const path = [HARDENED_OFFSET + 84, HARDENED_OFFSET + 1, HARDENED_OFFSET, 0];
+const path = [
+  HARDENED_OFFSET + 84,
+  HARDENED_OFFSET + (network === 'mainnet' ? 0 : 1),
+  HARDENED_OFFSET,
+  0,
+];
 
 function receiveOnly(seed: Uint8Array): string {
   let key = HDKey.fromMasterSeed(seed, versions);
@@ -21,7 +26,7 @@ function receiveOnly(seed: Uint8Array): string {
 }
 
 export function createBackup() {
-  requireRegtest();
+  requireNetwork();
   const entropy = new Uint8Array(16);
   let seed: Uint8Array | undefined;
   try {
@@ -37,7 +42,7 @@ export function createBackup() {
 }
 
 export function verifyBackup(backup: ReturnType<typeof createBackup>) {
-  requireRegtest();
+  requireNetwork();
   if (!validateMnemonic(backup.words, wordlist)) return false;
   const seed = mnemonicToSeedSync(backup.words, '');
   try {

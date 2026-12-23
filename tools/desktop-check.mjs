@@ -17,7 +17,10 @@ export function embeddedCopies(binary, page) {
 
 if (import.meta.main) {
   if (process.argv.length < 3) throw new Error('Pass the path to each desktop executable');
-  const { html, manifest } = await approvedRelease();
+  const network =
+    process.argv[2] === '--mainnet' ? process.argv.splice(2, 1)[0].slice(2) : 'regtest';
+  if (process.argv.length < 3) throw new Error('Pass an executable');
+  const { html, manifest } = await approvedRelease(undefined, network);
   for (const path of process.argv.slice(2)) {
     const file = await readFile(path);
     const copies = embeddedCopies(file, html);

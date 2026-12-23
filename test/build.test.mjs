@@ -8,8 +8,8 @@ import { spawnSync } from 'node:child_process';
 import { assemble } from '../tools/build.mjs';
 import { start } from '../tools/serve.mjs';
 
-test('only explicit regtest builds produce an artifact', async () => {
-  for (const network of [undefined, 'testnet', 'mainnet', 'production'])
+test('only explicitly selected reviewed networks produce an artifact', async () => {
+  for (const network of [undefined, 'testnet', 'bitcoin', 'production'])
     await assert.rejects(assemble(network), /regtest/);
 });
 

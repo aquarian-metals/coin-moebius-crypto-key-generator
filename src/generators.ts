@@ -1,5 +1,5 @@
 import { bitcoin } from './bitcoin.ts';
-import { requireRegtest } from './regtest.ts';
+import { requireNetwork } from './network.ts';
 
 export const generators = Object.freeze([bitcoin] as const);
 export type Generator = (typeof generators)[number];
@@ -16,7 +16,7 @@ function exactFields(value: unknown, fields: string[]): value is Record<string, 
 }
 
 export function generatorFor(profile: unknown): Generator {
-  requireRegtest();
+  requireNetwork();
   if (exactFields(profile, ['version', 'asset', 'network', 'format'])) {
     const match = generators.find(
       ({ profile: p }) =>

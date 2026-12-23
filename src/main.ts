@@ -7,7 +7,7 @@ import {
   type Receiving,
 } from './generators.ts';
 import { disclosure, publicDetails } from './permission.ts';
-import { requireRegtest } from './regtest.ts';
+import { requireNetwork, network } from './network.ts';
 
 declare const GENERATOR_SOURCE: string;
 const screen = document.querySelector<HTMLElement>('#screen')!;
@@ -145,13 +145,13 @@ function actions() {
 }
 function chooseCoin() {
   reset();
-  requireRegtest();
+  requireNetwork();
   if (!eligible())
     return stop(
       'We couldn’t start setup',
       'Open this page in a new tab. If setup still won’t open, try another browser.',
     );
-  if (desktopApp()) steps.lastElementChild!.textContent = 'Copy key';
+  if (desktopApp() || network === 'mainnet') steps.lastElementChild!.textContent = 'Copy key';
   screenFor('choose', 0, 'Get paid straight to your wallet.', 0);
   steps.hidden = true;
   element(screen, 'p', 'Which coin would you like to accept?');
@@ -202,7 +202,19 @@ function intro(coin: Generator) {
   if (phase !== 'choose') return;
   screenFor('start', 0, `Set up ${coin.name} payments`, 0);
   element(screen, 'p', 'Payments go straight to your wallet.');
-  walletList(coin);
+  if (network === 'mainnet') {
+    element(
+      screen,
+      'p',
+      'Use a fresh account for real payments. Restore your backup in a Bitcoin wallet that supports native SegWit (BIP84). Choose account 0 with no extra passphrase.',
+    );
+    element(
+      screen,
+      'p',
+      'Write the words on paper, in order. Never paste them into Coin Moebius. Anyone with these words can spend the bitcoin.',
+      'privacy',
+    );
+  } else walletList(coin);
   element(screen, 'h2', 'Your recovery phrase');
   element(
     screen,
@@ -418,21 +430,31 @@ function ask() {
 function review() {
   if (!receiving || phase !== 'verify' || quiz.length) return failed();
   const coin = generatorFor(receiving.profile);
-  if (desktopApp()) {
+  const copyOnly = desktopApp() || network === 'mainnet';
+  if (copyOnly) {
     screenFor('review', 3, `Add ${coin.name} to Crypto Direct`, 0);
     element(
       screen,
       'p',
       `On the Coin Moebius website, go to Providers → Crypto Direct → ${coin.name}.`,
     );
-    element(screen, 'p', coin.manual, 'privacy');
+    if (network === 'mainnet') {
+      element(
+        screen,
+        'p',
+        'Restore your backup in your wallet first. Check its first Receive address against the one below. If they differ, stop. Only copy the public receiving key into the Dashboard.',
+        'privacy',
+      );
+      element(screen, 'h2', 'First Bitcoin address');
+      element(screen, 'pre', receiving.first).id = 'first-address';
+    } else element(screen, 'p', coin.manual, 'privacy');
   } else {
     screenFor('review', 3, `${coin.name} payment agreement`, 0);
     element(screen, 'p', coin.agreement, 'agreement').id = 'terms';
     element(screen, 'p', coin.privacy, 'privacy');
   }
   const heading = element(screen, 'div', '', 'heading-row');
-  element(heading, 'h2', desktopApp() ? coin.publicLabel : coin.shortLabel);
+  element(heading, 'h2', copyOnly ? coin.publicLabel : coin.shortLabel);
   const { copy, restore, success } = copyButton(heading, 'copy-key', 'Copy ' + coin.publicLabel);
   element(screen, 'pre', receiving.receive).id = 'receiving-key';
   const error = element(screen, 'p', '', 'error');
@@ -459,7 +481,7 @@ function review() {
       copy.disabled = false;
     }
   };
-  if (desktopApp()) {
+  if (copyOnly) {
     button(screen, 'done', 'Done', chooseCoin);
     return;
   }
@@ -519,6 +541,8 @@ document.addEventListener('visibilitychange', () => {
     const key = screen.querySelector('#receiving-key');
     const record = screen.querySelector('#record');
     if (key) key.textContent = document.hidden ? '' : receiving.receive;
+    const first = screen.querySelector('#first-address');
+    if (first) first.textContent = document.hidden ? '' : receiving.first;
     if (record)
       record.textContent = document.hidden ? '' : JSON.stringify(publicDetails(receiving), null, 2);
     if (!document.hidden) alive();

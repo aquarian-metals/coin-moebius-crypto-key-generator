@@ -34,7 +34,11 @@ pub fn app() -> tauri::Builder<tauri::Wry> {
 pub fn window(app: &tauri::App) -> WebviewWindowBuilder<'_, tauri::Wry, tauri::App> {
     let entry = WebviewUrl::CustomProtocol(ENTRY.parse().unwrap());
     WebviewWindowBuilder::new(app, "setup", entry)
-        .title("Coin Moebius Crypto Key Generator · Test mode")
+        .title(if cfg!(feature = "mainnet") {
+            "Coin Moebius Crypto Key Generator · Real Bitcoin"
+        } else {
+            "Coin Moebius Crypto Key Generator · Test mode"
+        })
         .inner_size(880.0, 850.0)
         .min_inner_size(380.0, 480.0)
         .center()
@@ -55,6 +59,9 @@ mod tests {
         let request = Request::get(ENTRY).body(vec![]).unwrap();
         let response = respond(request);
         assert_eq!(response.status(), 200);
+        #[cfg(feature = "mainnet")]
+        assert!(*response.body() == include_bytes!("../../dist/mainnet/index.html"));
+        #[cfg(not(feature = "mainnet"))]
         assert!(*response.body() == include_bytes!("../../dist/index.html"));
         assert!(POLICY.contains("connect-src 'none'"));
         assert!(POLICY.contains("frame-ancestors 'none'"));

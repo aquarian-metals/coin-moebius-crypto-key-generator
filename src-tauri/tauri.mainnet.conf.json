@@ -1,0 +1,8 @@
+{
+  "productName": "Coin Moebius Crypto Key Generator",
+  "identifier": "com.coinmoebius.generator",
+  "build": {
+    "frontendDist": ["../dist/mainnet/manifest.json"],
+    "beforeBuildCommand": "npm run build:mainnet && npm run check:mainnet"
+  }
+}

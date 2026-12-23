@@ -50,11 +50,19 @@
       .click();
   }
   words.fill('');
-  if (positions.size !== 3 || el('.words') || !el('#receiving-key')?.innerText.startsWith('tpub'))
+  const live = el('.tag').innerText === 'Real Bitcoin';
+  if (live && !/^bc1q[0-9a-z]{38}$/.test(el('#first-address')?.innerText ?? ''))
+    return end('CM_REVIEW');
+  if (
+    positions.size !== 3 ||
+    el('.words') ||
+    !el('#receiving-key')?.innerText.startsWith(live ? 'xpub' : 'tpub')
+  )
     return end('CM_REVIEW');
   if (!el('#copy-key') || el('#allow, #decline, #terms, #record, #copy, #phone'))
     return end('CM_REVIEW');
   if (
+    !live &&
     ![
       'Providers → Crypto Direct → Bitcoin',
       'Already have your public receiving key? Enter it manually.',

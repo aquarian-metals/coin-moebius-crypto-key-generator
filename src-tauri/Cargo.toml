@@ -1,11 +1,11 @@
 [package]
 name = "coin-moebius-generator"
-version = "0.5.0-regtest.0"
+version = "0.6.0"
 edition = "2021"
 rust-version = "1.93"
 license = "MIT"
 publish = false
-description = "Coin Moebius Crypto Key Generator for offline Bitcoin tests"
+description = "Coin Moebius Crypto Key Generator for offline account setup"
 
 [build-dependencies]
 tauri-build = { version = "=2.8.1", default-features = false, features = ["config-json"] }
@@ -16,6 +16,7 @@ sha2 = "0.10"
 tauri = { version = "=2.13.1", default-features = false, features = ["wry"] }
 
 [features]
+mainnet = []
 default = ["custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]
 

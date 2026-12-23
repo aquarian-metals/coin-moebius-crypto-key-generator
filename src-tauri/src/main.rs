@@ -9,5 +9,5 @@ fn main() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("Cannot open Bitcoin test setup");
+        .expect("Cannot open account setup");
 }

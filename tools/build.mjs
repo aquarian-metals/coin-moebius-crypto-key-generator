@@ -3,7 +3,7 @@ import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
-async function bundle(entry, libraries, define = {}) {
+async function bundle(entry, libraries, network, define = {}) {
   const result = await build({
     entryPoints: [entry],
     bundle: true,
@@ -12,7 +12,7 @@ async function bundle(entry, libraries, define = {}) {
     format: 'iife',
     target: 'es2022',
     platform: 'browser',
-    define: { ...define, CM_BUILD_NETWORK: JSON.stringify('regtest') },
+    define: { ...define, CM_BUILD_NETWORK: JSON.stringify(network) },
     legalComments: 'none',
     minify: true,
     charset: 'ascii',
@@ -22,12 +22,13 @@ async function bundle(entry, libraries, define = {}) {
 }
 const digest = (text, format) => createHash('sha256').update(text).digest(format);
 export async function assemble(network) {
-  if (network !== 'regtest') throw new Error('Explicit regtest build required');
+  if (network !== 'regtest' && network !== 'mainnet')
+    throw new Error('Explicit regtest or mainnet build required');
   const { version } = JSON.parse(await readFile('package.json', 'utf8'));
-  if (!/^\d+\.\d+\.\d+-regtest\.\d+$/.test(version)) throw new Error('Regtest release required');
+  if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Versioned release required');
   const libraries = await verifiedLibraries();
-  const worker = await bundle('src/create.worker.ts', libraries);
-  const script = await bundle('src/main.ts', libraries, {
+  const worker = await bundle('src/create.worker.ts', libraries, network);
+  const script = await bundle('src/main.ts', libraries, network, {
     GENERATOR_SOURCE: JSON.stringify(worker),
   });
   const fonts = new Map(Object.entries(JSON.parse(await readFile('release/fonts.json', 'utf8'))));
@@ -71,6 +72,7 @@ export async function assemble(network) {
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;');
   const html = (await readFile('src/page.html', 'utf8'))
+    .replaceAll('Test mode', network === 'mainnet' ? 'Real Bitcoin' : 'Test mode')
     .replace('LICENSE_PLACEHOLDER', () => notices)
     .replace('POLICY_PLACEHOLDER', () => rules.join('; '))
     .replace(/<style>\s*<\/style>/, () => '<style>' + css + '</style>')
@@ -84,18 +86,20 @@ export async function assemble(network) {
     html,
     manifest: {
       version,
-      network: 'regtest',
+      network,
       sha256: digest(html, 'hex'),
       policy: [...rules, "frame-ancestors 'none'"].join('; '),
     },
   };
 }
 if (import.meta.main) {
-  if (process.argv.length !== 3 || process.argv[2] !== '--regtest')
-    throw new Error('Use --regtest only');
-  const { html, manifest } = await assemble('regtest');
-  await mkdir('dist', { recursive: true });
-  await writeFile('dist/index.html', html);
-  await writeFile('dist/manifest.json', JSON.stringify(manifest, null, 2) + '\n');
-  console.log('Regtest only. SHA-256', manifest.sha256);
+  if (process.argv.length !== 3 || !['--regtest', '--mainnet'].includes(process.argv[2]))
+    throw new Error('Choose --regtest or --mainnet');
+  const network = process.argv[2].slice(2);
+  const dir = network === 'mainnet' ? 'dist/mainnet' : 'dist';
+  const { html, manifest } = await assemble(network);
+  await mkdir(dir, { recursive: true });
+  await writeFile(dir + '/index.html', html);
+  await writeFile(dir + '/manifest.json', JSON.stringify(manifest, null, 2) + '\n');
+  console.log(network, 'SHA-256', manifest.sha256);
 }

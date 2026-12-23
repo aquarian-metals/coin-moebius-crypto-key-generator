@@ -1,6 +1,10 @@
-# Checking a test release
+# Checking a release
 
-There is one release for two ways to start setup. The online path runs locally in [workerd](https://github.com/cloudflare/workerd). A desktop user can open the exact same HTML offline. Both use fresh, disposable Bitcoin regtest accounts. No live origin, deployment command or publishing credential belongs in this project.
+Each network has a separate pinned build. Run `npm run build:mainnet` and `npm run check:mainnet` for the real Bitcoin file. Compare its bytes with [the mainnet release record](../../release/mainnet.json), the offline desktop build and the copy offered for download. Use a separately supplied fingerprint. An operator with permission to replace the Dashboard could replace its fingerprint too. Never serve the generator as an active page in the Dashboard.
+
+## Test builds
+
+There is one test release for two ways to start setup. The online path runs locally in [workerd](https://github.com/cloudflare/workerd). A desktop user can open the exact same HTML offline. Both use fresh, disposable Bitcoin regtest accounts. No live origin, deployment command or publishing credential belongs in this project.
 
 ## Prepare a release
 

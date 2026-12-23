@@ -2,7 +2,7 @@
 
 Use a maintained open-source project with a proven implementation of a wallet format that many people already use. No custom algorithms, private forks of generation code, or second implementation for desktop. A network stays unavailable until the checks below pass.
 
-The coin picker and permission screen use the same list in `src/generators.ts`. Each entry defines its wallet examples, backup format, permission text and checks for the receiving details. The local worker dispatches to the matching implementation in `src/generate.ts`. Both sides check the version, asset, network and format. An unknown combination stops setup. The tests allow only Bitcoin on regtest today.
+The coin picker and permission screen use the same list in `src/generators.ts`. Each entry defines its wallet examples, backup format, permission text and checks for the receiving details. The local worker dispatches to the matching implementation in `src/generate.ts`. Both sides check the version, asset, network and format. An unknown combination stops setup. The two Bitcoin builds each accept exactly one network. The real payment build uses the BIP84 receiving branch at `m/84'/0'/0'/0` with no additional passphrase. The test build uses `m/84'/1'/0'/0`.
 
 ## Bitcoin
 

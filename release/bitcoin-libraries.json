@@ -1,6 +1,6 @@
 {
   "coin": "BTC",
-  "network": "regtest",
+  "networks": ["regtest", "mainnet"],
   "format": "BIP39/BIP32/BIP84",
   "packages": [
     {

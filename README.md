@@ -1,12 +1,18 @@
 # Coin Moebius Crypto Key Generator
 
-**Crypto Direct** uses one multi-coin account generator in your browser and the offline Tauri app. Bitcoin is the first and only enabled coin in this private build. Each selection creates a separate account and backup. They run exactly the same HTML, JavaScript and styles. The browser shows an agreement for the public receiving key. Saving is simulated. The offline desktop app ends with the public key and directions for adding it to Crypto Direct on the website. No account details leave the page through a network request. The page cannot take orders, view a balance, sign a payment or connect to Coin Moebius Cloud.
+The Coin Moebius Crypto Key Generator creates a separate account and backup for each coin. Bitcoin is first. The offline browser file and desktop app use the same code. Only your public receiving key belongs in Crypto Direct. Nothing on the setup page sends account data over the network, accepts payments or spends funds.
 
-**Only use this with Bitcoin Core regtest, a private test network with worthless coins.** Never reuse these words for real money. The test addresses are specific to regtest, but the words could control real funds if reused elsewhere. Never enter existing recovery words into this page.
+## Bitcoin account for real payments
+
+Check the release fingerprint before opening the file. Open the HTML file locally in your browser or use the desktop app for the same release. Look for **Real Bitcoin**. Select **Bitcoin**, create an account, record all 12 words in order and answer the three backup questions. Keep the words private. The generator never asks for an existing backup.
+
+Select **Copy key**. In the Dashboard, open **Providers → Crypto Direct → Bitcoin**, choose **Enter it manually** and paste only the public receiving key starting with `xpub`. Compare the key and first address before you agree. Only the Dashboard can save the key. The generator cannot spend your bitcoin or recover your backup. Use a separate Bitcoin wallet to spend. To restore the account, choose native SegWit (BIP84), account zero, with no extra passphrase. The public receiving branch is `m/84'/0'/0'/0`.
+
+Build with `npm run build:mainnet` and verify with `npm run check:mainnet`. The self-contained file is `dist/mainnet/index.html`. Use `npm run desktop:mainnet` for the desktop app. Compare the complete HTML against [the reviewed release](release/mainnet.json) and inspect the resulting executable with `node tools/desktop-check.mjs --mainnet <executable>`.
 
 ## Run a local test
 
-Choose **Bitcoin** on the coin screen. The hosted path needs no software installation by a merchant. During this trial a developer runs a local copy of Cloudflare’s Worker runtime.
+The default build uses Bitcoin Core regtest, a private test network. Never reuse a test backup for real payments. Choose **Bitcoin** on the coin screen. The hosted path needs no software installation by a merchant. During this trial a developer runs a local copy of Cloudflare’s Worker runtime.
 
 For offline use, start the matching Tauri test build. The Mac zip includes Intel and Apple silicon. Extract the Windows x64 ZIP with its WebView2 loader and use a system with Microsoft Edge WebView2 already installed. The Linux x64 Debian package needs WebKitGTK 4.1. These are private test packages. Verify the source and checksums before opening. Never disable system security to run a build.
 
@@ -44,7 +50,7 @@ npm run verify
 npm run test:core
 ```
 
-- `verify` checks formatting, strict TypeScript, the regtest build, account and server tests, and real Chrome sessions at desktop and phone sizes. The desktop file is also tested with Chrome offline before it opens. The test harness reads its own disposable words in memory to act as a separate wallet. Keep tracing, debugging, video and recording tools off.
+- `verify` checks formatting, strict TypeScript, both Bitcoin builds, account and server tests, and real Chrome sessions at desktop and phone sizes. The desktop file is also tested with Chrome offline before it opens. The test harness reads its own disposable words in memory to act as a separate wallet. Keep tracing, debugging, video and recording tools off.
 - `test:core` rebuilds the page and runs the browser trial. After closing the browser and setup server, it derives addresses using just the approved public record. Bitcoin Core pays two addresses using disposable coins. The watcher is unloaded. The recovery test independently derives signing keys from the words and known settings, scans a specified range and spends both outputs. The generator never signs. The full recovery runs separately for a Worker account and a desktop account.
 - `npm run build` produces `dist/index.html` and `dist/manifest.json`. Rebuild from a clean installation and compare the reported SHA-256 value to check repeatability. A hash served alongside a page cannot establish who built that page. Run `npm run release:check` to compare the page, version, policy and Worker source against the reviewed local record. To compare an exported file too, run `npm run release:check -- /path/to/file.html` after building. See [release and hosting checks](docs/security/release.md).
 

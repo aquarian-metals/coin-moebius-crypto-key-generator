@@ -65,7 +65,7 @@ export function assertLibraries(policy, pkg, lock, notices) {
   const list = policy.packages;
   const expected = Object.keys(pkg.dependencies).sort();
   if (
-    policy.network !== 'regtest' ||
+    JSON.stringify(policy.networks) !== '["regtest","mainnet"]' ||
     policy.coin !== 'BTC' ||
     policy.format !== 'BIP39/BIP32/BIP84' ||
     !list.length ||

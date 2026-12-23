@@ -6,16 +6,19 @@ fn main() {
     let root = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap()).join("..");
     let read = |path: &str| {
         println!("cargo:rerun-if-changed=../{path}");
-        fs::read(root.join(path)).expect("Missing test release input")
+        fs::read(root.join(path)).expect("Missing release input")
     };
-    let approved: Value = serde_json::from_slice(&read("release/regtest.json")).unwrap();
-    let manifest: Value = serde_json::from_slice(&read("dist/manifest.json")).unwrap();
-    let page = read("dist/index.html");
+    let live = cfg!(feature = "mainnet");
+    let network = if live { "mainnet" } else { "regtest" };
+    let dir = if live { "dist/mainnet" } else { "dist" };
+    let approved: Value =
+        serde_json::from_slice(&read(&format!("release/{network}.json"))).unwrap();
+    let manifest: Value = serde_json::from_slice(&read(&format!("{dir}/manifest.json"))).unwrap();
+    let page = read(&format!("{dir}/index.html"));
     let version = env!("CARGO_PKG_VERSION");
-    assert!(version.ends_with("-regtest.0"));
     for record in [&approved, &manifest] {
         assert_eq!(record["version"], version);
-        assert_eq!(record["network"], "regtest");
+        assert_eq!(record["network"], network);
         assert_eq!(record["sha256"], format!("{:x}", Sha256::digest(&page)));
     }
     let policy = std::str::from_utf8(&page)
