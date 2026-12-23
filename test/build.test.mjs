@@ -8,8 +8,8 @@ import { spawnSync } from 'node:child_process';
 import { assemble } from '../tools/build.mjs';
 import { start } from '../tools/serve.mjs';
 
-test('only explicit regtest builds produce an artifact', async () => {
-  for (const network of [undefined, 'testnet', 'mainnet', 'production'])
+test('only explicitly selected reviewed networks produce an artifact', async () => {
+  for (const network of [undefined, 'testnet', 'bitcoin', 'production'])
     await assert.rejects(assemble(network), /regtest/);
 });
 
@@ -27,6 +27,20 @@ test('exact bytes of each inline asset match the policy and build is repeatable'
     const hash = createHash('sha256').update(code).digest('base64');
     assert.ok(meta.includes(tag + "-src 'sha256-" + hash + "'"), tag + ' integrity');
   }
+});
+
+test('offline typography and logo match the dashboard assets', async () => {
+  const { html, manifest } = await assemble('regtest');
+  assert.ok(manifest.policy.includes('font-src data:;'));
+  assert.ok(manifest.policy.includes("connect-src 'none'"));
+  const fonts = Array.from(html.matchAll(/data:font\/woff2;base64,([a-z0-9+/=]+)/gi), (m) => m[1]);
+  assert.equal(fonts.length, 4);
+  for (const file of ['cinzel-variable', 'jetbrains-mono-variable', 'lato-400', 'lato-700']) {
+    assert.ok(fonts.includes((await readFile('src/fonts/' + file + '.woff2')).toString('base64')));
+  }
+  assert.equal((html.match(/class="coin-logo__loop-/g) ?? []).length, 3);
+  assert.ok(html.includes('class="coin-logo__ticks"'));
+  assert.doesNotMatch(html, /font-variant:\s*small-caps|Georgia|>∞</);
 });
 
 test('server refuses an altered page before opening a port', async (t) => {
@@ -54,7 +68,7 @@ test('only the loopback GET for the exact page is served', async (t) => {
   assert.equal(page.status, 200);
   const manifest = JSON.parse(await readFile('dist/manifest.json', 'utf8'));
   assert.ok(page.headers.get('content-security-policy') === manifest.policy);
-  assert.equal(page.headers.get('cache-control'), 'no-store');
+  assert.equal(page.headers.get('cache-control'), 'no-store, no-transform');
   assert.equal(page.headers.get('x-frame-options'), 'DENY');
   assert.equal(page.headers.get('referrer-policy'), 'no-referrer');
   assert.ok(

@@ -1,7 +1,7 @@
 {
-  "name": "coin-moebius-btc-generator",
-  "version": "0.1.0-regtest.0",
-  "description": "A browser-only Bitcoin receive account generator for isolated regtest tests",
+  "name": "coin-moebius-crypto-key-generator",
+  "version": "0.7.0",
+  "description": "Crypto Direct key generation for browser and desktop receiving accounts",
   "type": "module",
   "private": true,
   "license": "MIT",
@@ -10,22 +10,37 @@
   },
   "scripts": {
     "build": "node tools/build.mjs --regtest",
+    "build:mainnet": "node tools/build.mjs --mainnet",
+    "desktop:mainnet": "tauri build --ci --config src-tauri/tauri.mainnet.conf.json --features mainnet -- --locked",
+    "check:mainnet": "node tools/release.mjs --mainnet",
+    "desktop:build": "tauri build --ci -- --locked",
+    "desktop:test": "cargo test --manifest-path src-tauri/Cargo.toml --release --locked",
+    "desktop:check": "node tools/desktop-check.mjs",
     "start": "npm run build && node tools/serve.mjs",
     "check": "tsc --noEmit",
-    "format": "prettier --write src test/*.mjs tools package.json tsconfig.json",
-    "format:check": "prettier --check src test/*.mjs tools package.json tsconfig.json",
-    "test": "npm run build && node --test test/*.test.mjs",
-    "verify": "npm run format:check && npm run check && npm test && python3 test/browser.py",
-    "test:core": "npm run build && python3 test/browser.py --core"
+    "format": "prettier --write src downloads test/*.mjs tools package.json tsconfig.json",
+    "format:check": "prettier --check src downloads test/*.mjs tools package.json tsconfig.json",
+    "test": "npm run build && npm run release:check && npm run build:mainnet && npm run check:mainnet && node --test test/*.test.mjs",
+    "verify": "npm run format:check && npm run check && npm test && python3 test/browser.py && python3 test/mainnet.py",
+    "test:core": "npm run build && python3 test/browser.py --core",
+    "release:check": "node tools/release.mjs",
+    "credits": "node tools/libraries.mjs",
+    "libraries:review": "node tools/review-libraries.mjs",
+    "desktop:probe": "cargo run --manifest-path src-tauri/Cargo.toml --release --locked --example offline_check",
+    "package:source": "python3 tools/archives.py source",
+    "package:downloads": "npm run libraries:review && npm run release:check && python3 tools/archives.py downloads"
   },
   "dependencies": {
     "@scure/bip32": "2.5.0",
     "@scure/bip39": "2.5.0",
-    "@scure/btc-signer": "2.5.0"
+    "@scure/btc-signer": "2.5.0",
+    "qr": "0.7.2"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "2.13.1",
     "esbuild": "0.28.2",
     "prettier": "3.10.3",
-    "typescript": "7.1.2"
+    "typescript": "7.1.2",
+    "workerd": "1.20261217.1"
   }
 }

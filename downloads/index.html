@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="version" content="0.7.0" />
+    <title>Crypto Direct · Coin Moebius</title>
+    <style>
+      footer,
+      a,
+      small,
+      li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      footer {
+        justify-content: space-between;
+        max-width: 680px;
+        margin-inline: auto;
+      }
+      a {
+        color: var(--cm-color-primary);
+        text-decoration: none;
+        font-weight: 700;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      #bitcoin:not(:target) {
+        display: none;
+      }
+      .open {
+        justify-content: center;
+        font: 700 14.5px/1.4 var(--cm-font-body);
+        padding: 10px 16px;
+        border: 1px solid var(--cm-color-primary);
+        background: var(--cm-color-primary);
+        color: var(--cm-color-primary-contrast);
+        border-radius: var(--cm-r-ctl);
+        margin: 4px 0 8px;
+        box-shadow:
+          inset 0 0 0 1px rgb(255 255 255 / 8%),
+          0 0 22px -6px var(--cm-color-primary-glow);
+      }
+      .open:hover {
+        background: var(--cm-color-cyan);
+        text-decoration: none;
+      }
+      a svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.8;
+        flex-shrink: 0;
+      }
+      ul {
+        padding: 0;
+        margin: 0;
+        list-style: none;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      li a {
+        background: var(--cm-color-bg-deep);
+        border-radius: 8px;
+        border: 1px solid var(--cm-hair);
+        padding: 14px;
+        width: 100%;
+        justify-content: space-between;
+      }
+      li a:hover {
+        border-color: var(--cm-color-primary);
+        text-decoration: none;
+      }
+      li span {
+        color: #f1eedb;
+      }
+      small {
+        color: var(--cm-color-text-muted);
+        font-size: 13px;
+        font-weight: 400;
+        line-height: 1.4;
+        margin-top: 4px;
+      }
+      footer {
+        margin-top: 23px;
+        font-size: 14px;
+        color: var(--cm-color-text-muted);
+        padding: 0 2px;
+        flex-wrap: wrap;
+      }
+      footer nav {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+      footer a {
+        gap: 5px;
+      }
+      footer svg {
+        height: 16px;
+        width: 16px;
+      }
+      @media (max-width: 620px) {
+        body {
+          padding: 0 15px;
+        }
+        ul {
+          grid-template-columns: 1fr;
+          gap: 9px;
+        }
+        li a {
+          padding: 13px;
+        }
+        li span {
+          display: flex;
+          align-items: baseline;
+          gap: 10px;
+        }
+        footer {
+          justify-content: center;
+          flex-direction: column-reverse;
+          gap: 16px;
+        }
+        footer nav {
+          justify-content: center;
+          gap: 14px;
+        }
+        header strong {
+          font-size: 12px;
+          gap: 5px;
+        }
+        p {
+          font-size: 14px;
+        }
+      }
+      @media (max-width: 365px) {
+        li span {
+          display: block;
+        }
+        footer nav {
+          gap: 10px;
+          font-size: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <template id="app-header"></template>
+    <main>
+      <section>
+        <h1>Crypto Direct</h1>
+        <p>Set up payments for your wallet.</p>
+        <a class="open" href="Crypto-Direct-browser-test.html"
+          >Open in browser
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
+        ></a>
+        <div id="bitcoin">
+          <h2>Find your Bitcoin public receiving key</h2>
+          <p>
+            In the desktop app, select Bitcoin. Save your recovery words offline and answer the
+            three questions. On the last screen, choose Copy key.
+          </p>
+          <p>
+            In Crypto Direct, choose Enter it manually and paste the public receiving key. It starts
+            with <b>xpub</b>. Compare the key and first address before you agree. Never paste your
+            recovery words or a private key.
+          </p>
+        </div>
+        <h2>Download for offline use</h2>
+        <ul>
+          <li>
+            <a download href="Crypto-Direct-macOS-test.zip"
+              ><span>macOS<small>Apple silicon &amp; Intel</small></span
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
+            ></a>
+          </li>
+          <li>
+            <a download href="Crypto-Direct-Windows-test.zip"
+              ><span>Windows<small>64-bit · ZIP</small></span
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
+            ></a>
+          </li>
+          <li>
+            <a download href="crypto-direct-linux-test-amd64.deb"
+              ><span>Linux<small>64-bit · DEB</small></span
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
+            ></a>
+          </li>
+        </ul>
+      </section>
+      <footer>
+        <nav aria-label="Source and verification">
+          <a download href="Crypto-Direct-source-test.zip">Source code</a>
+          <a href="Crypto-Direct-SHA256SUMS.txt">Checksums</a>
+          <a
+            href="https://github.com/aquarian-metals/coin-moebius-crypto-key-generator"
+            title="Coin Moebius Crypto Key Generator on GitHub"
+            rel="noreferrer noopener"
+            target="_blank"
+            >GitHub
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12" /></svg
+          ></a>
+        </nav>
+      </footer>
+    </main>
+  </body>
+</html>

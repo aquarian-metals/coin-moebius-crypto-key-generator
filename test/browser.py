@@ -6,8 +6,8 @@ import tempfile
 import traceback
 from importlib.metadata import version
 from pathlib import Path
-from playwright.sync_api import sync_playwright
-from core import independent, get_addr, recovery_trial
+from playwright.sync_api import expect, sync_playwright
+from core import independent, recovery_trial
 
 
 def state_empty(page, url):
@@ -15,7 +15,8 @@ def state_empty(page, url):
     assert page.evaluate(
         """async () => !localStorage.length && !sessionStorage.length &&
     !(await indexedDB.databases()).length && !(await caches.keys()).length &&
-    !(await navigator.serviceWorker.getRegistrations()).length && !document.cookie &&
+    (location.protocol==='file:' || !(await navigator.serviceWorker.getRegistrations()).length) &&
+    !document.cookie &&
     !window.name && !history.state"""
     )
     assert not page.context.cookies()
@@ -28,22 +29,280 @@ def fits(page):
     )
 
 
+def check_copy(page):
+    assert page.locator(".tag").inner_text() == "Test mode"
+    text = page.locator("#screen").inner_text()
+    assert all(old not in text for old in [
+        "This is a test.", "You’re in test mode.", "Test complete",
+        "Nothing was sent", "3 minutes", "switch apps now", "real money",
+        "We couldn’t verify your recovery phrase", "Show payment details"
+    ])
+    assert page.evaluate(
+        """() => !/regtest|disposable|seed generator|bip39|segwit|bcrt1q…/i.test(document.title + " " + document.body.innerText)"""
+    )
+
+
+def select_bitcoin(page):
+    assert not page.locator("#begin, .words, #record").count()
+    check_copy(page)
+    assert page.locator("#bitcoin .symbol svg path").count() == 1
+    page.locator("#bitcoin").click()
+
+    assert "12-word recovery phrase" in page.locator("#screen").inner_text()
+    assert page.locator("#wallets").inner_text() == "See Bitcoin wallets"
+    assert not page.locator(".wallets").is_visible()
+    assert "Trust Wallet" not in page.locator("#screen").inner_text()
+    assert "pen and paper" not in page.locator("#screen").inner_text()
+    check_copy(page)
+    assert not page.locator(".words, #record").count()
+
+
 def backup(page):
+    select_bitcoin(page)
     page.locator("#begin").click()
-    page.locator("#written").wait_for()
+    page.locator("#hide").wait_for()
+    check_copy(page)
+    assert (
+        "Record all 12 words in order" in page.locator("#screen p").first.inner_text()
+    )
     assert page.locator(".words li").count() == 12
-    assert page.locator("#hide").is_disabled()
-    assert not page.locator("#record, #address, #allow").count()
+    assert (
+        page.locator("#hide").is_enabled()
+        and page.locator("#hide").inner_text() == "Continue"
+    )
+    assert not page.locator("#record, #address, #allow, input, .choices").count()
+    assert not page.locator("canvas").is_visible()
     fits(page)
     return " ".join(page.locator(".words li").all_text_contents())
 
 
-def dismiss(page):
-    page.locator("#written").check()
-    page.locator("#hide").click()
-    page.locator("#address").wait_for()
-    assert not page.locator(".words, #record, #allow").count()
+def answer(page, words, wrong=False):
+    positions = set()
+    for index in range(3):
+        assert (
+            page.locator(".question small").inner_text() == f"Question {index+1} of 3"
+        )
+        assert not page.locator(
+            ".words, #record, #allow, #address, input, canvas, #copy"
+        ).count()
+        position = int(page.locator("#position").inner_text().split("#")[-1])
+        assert position not in positions and 1 <= position <= 12
+        positions.add(position)
+        buttons = page.locator(".choices button")
+        options = buttons.all_text_contents()
+        assert len(options) == 3 and len(set(options)) == 3
+        correct = options.index(words.split(" ")[position - 1])
+        fits(page)
+        if wrong and index == 0:
+            buttons.nth((correct + 1) % 3).click()
+            assert page.locator(".error").is_visible()
+            assert (
+                int(page.locator("#position").inner_text().split("#")[-1]) == position
+            )
+            assert not page.locator(
+                "#check-wallet,#address,#finish,#allow,#record"
+            ).count()
+        buttons.nth(correct).click()
+    assert len(positions) == 3
+    assert page.locator("#screen h1").inner_text() == "Bitcoin payment agreement"
+    assert page.locator("#steps [aria-current]").inner_text() == "Review"
+    assert page.locator("#allow").inner_text() == "I agree"
+    assert page.locator("#decline").inner_text() == "I don’t agree"
+    assert page.locator("#copy-key").is_visible()
+    assert not page.locator(".choices, .words, #check-wallet, input, #address, #finish").count()
+    assert page.locator("#screen h1 + p.agreement").inner_text() == (
+        "I allow Coin Moebius to save my Bitcoin public receiving key to create "
+        "a new address for each order and monitor payments."
+    )
+    assert page.locator("#allow").get_attribute("aria-describedby") == "terms"
+    assert page.locator("#terms").bounding_box()["y"] < page.locator("#receiving-key").bounding_box()["y"]
+    assert "monitor payments" in page.locator(".agreement").inner_text()
+    assert "never keep your recovery phrase or private keys" in page.locator(".privacy").inner_text()
+    assert len(page.locator("#receiving-key").inner_text()) == 111
+    assert not page.locator("#record").is_visible()
     fits(page)
+
+
+def decline(page):
+    page.locator("#decline").click()
+    assert "start setup again" in page.locator("dialog").inner_text()
+    page.locator("#leave").click()
+    assert page.locator("#screen h1").inner_text() == "Setup canceled"
+    assert "Nothing was saved." in page.locator("#screen").inner_text()
+
+
+
+def dismiss(page):
+    words = " ".join(page.locator(".words li").all_text_contents())
+    page.locator("#hide").click()
+    answer(page, words, wrong=True)
+    check_copy(page)
+    fits(page)
+
+
+def transfer_controls(browser, url):
+    ctx = browser.new_context(
+        viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True
+    )
+    page = ctx.new_page()
+    page.set_default_timeout(5000)
+    events = []
+    ctx.on(
+        "request",
+        lambda req: (
+            events.append("page" if req.url == url else "unexpected")
+            if not req.url.startswith("blob:")
+            else None
+        ),
+    )
+    page.on("pageerror", lambda _: events.append("error"))
+    page.on("console", lambda _: events.append("console"))
+    page.add_init_script("""{
+        window.writes=0;
+        window.success=false;
+        window.mode='denied';
+        Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{
+          window.writes++;
+          window.success=document.querySelector('#receiving-key') ?
+            text===document.querySelector('#receiving-key').textContent :
+            text===Array.from(document.querySelectorAll('.words li'),li=>li.textContent).join(' ');
+          if(window.mode==='denied')throw new Error('denied');
+          if(window.mode==='pending')await new Promise(done=>window.done=done);
+        }}});
+    }""")
+    if url.startswith("file:"):
+        ctx.set_offline(True)
+    page.goto(url)
+    if not url.startswith("file:"):
+        assert page.evaluate(
+            "document.featurePolicy.allowsFeature('clipboard-write') && !document.featurePolicy.allowsFeature('clipboard-read')"
+        )
+    words = backup(page)
+    page.evaluate(
+        "document.querySelector('#copy').click();document.querySelector('#phone').click()"
+    )
+    assert page.evaluate("writes===0")
+    assert not page.locator("canvas").is_visible()
+    page.locator("#copy").tap()
+    assert page.locator(".error").is_visible()
+    assert page.locator("#copy").inner_text() == "Copy"
+    assert not page.locator("#copy-reminder").is_visible()
+    page.locator("#phone").tap()
+    assert page.locator("canvas").is_visible()
+    assert not page.locator(".phone p").count()
+    assert page.locator("canvas").evaluate("el=>el.width===el.height && el.width>128")
+    fits(page)
+    page.keyboard.press("Escape")
+    expect(page.locator("canvas")).to_have_js_property("width", 0)
+    page.locator("#phone").tap()
+    page.locator("#hide-code").tap()
+    expect(page.locator("canvas")).to_have_js_property("width", 0)
+    page.evaluate("window.mode='success'")
+    page.locator("#copy").tap()
+    assert page.evaluate("success && writes===2")
+    assert page.locator("#copy").inner_text() == "Copied"
+    assert "switch apps" not in page.locator("#screen").inner_text()
+    visibility(page, True)
+    assert not page.locator(".words,canvas,.choices button").count()
+    visibility(page, False)
+    visibility(page, True)
+    assert not page.locator(".words,.choices button").count()
+    visibility(page, False)
+    answer(page, words)
+    page.evaluate("window.mode='denied'")
+    page.locator("#copy-key").tap()
+    assert "manually" in page.locator(".error").inner_text()
+    page.evaluate("window.mode='success'")
+    page.locator("#copy-key").tap()
+    assert page.evaluate("window.success")
+    assert page.locator("#copy-key").inner_text() == "Copied"
+    page.evaluate("window.mode='pending'")
+    page.locator("#copy-key").tap()
+    decline(page)
+    page.evaluate("done()")
+    closed(page)
+    page.locator("#restart").click()
+    backup(page)
+    page.evaluate("window.mode='pending'")
+    page.locator("#copy").tap()
+    page.locator("#cancel").click()
+    assert "after you leave" in page.locator("#copy-reminder").inner_text()
+    page.evaluate("done()")
+    closed(page)
+    assert "clipboard" in page.locator("#copy-reminder").inner_text()
+    page.locator("#restart").click()
+    words = backup(page)
+    page.locator("#hide").click()
+    position = int(page.locator("#position").inner_text().split("#")[-1])
+    buttons = page.locator(".choices button")
+    wrong = (buttons.all_text_contents().index(words.split(" ")[position - 1]) + 1) % 3
+    for index in [wrong, wrong, (wrong + 1) % 3] * 4:
+        buttons.nth(index).tap()
+        expect(buttons.nth(index)).to_have_attribute("aria-invalid", "true")
+        assert page.locator(".question .error").inner_text() == "Try again."
+        assert page.locator(".choices button[aria-invalid]").count() == 1
+        assert page.locator(".choices button:enabled").count() == 3
+        assert page.locator("#position").inner_text() == f"Select word #{position}"
+        assert not page.locator("#restart,#record,#finish,#allow,#address,.words").count()
+        expect(buttons.nth(index)).to_be_enabled()
+    answer(page, words)
+    decline(page)
+    closed(page)
+    page.locator("#restart").click()
+    backup(page)
+    page.locator("#phone").tap()
+    visibility(page, True)
+    closed(page)
+    assert not page.locator("canvas").count()
+    page.clock.install()
+    page.evaluate("window.mode='success'")
+    page.locator("#restart").click()
+    words = backup(page)
+    page.locator("#phone").tap()
+    page.clock.fast_forward(3600000)
+    assert page.locator(".phone").is_visible()
+    page.locator("#hide-code").tap()
+    assert " ".join(page.locator(".words li").all_text_contents()) == words
+    assert "minutes" not in page.locator("#screen").inner_text()
+    page.locator("#copy").tap()
+    visibility(page, True)
+    visibility(page, False)
+    assert not page.locator(".words, canvas").count()
+    position = page.locator("#position").inner_text()
+    page.clock.fast_forward(3600000)
+    assert page.locator("#position").inner_text() == position
+    assert "minutes" not in page.locator("#screen").inner_text()
+    answer(page, words, wrong=True)
+    decline(page)
+    closed(page)
+    print("PASS mobile backup and quiz remain usable after one simulated hour each, copy and app switch still hide words", flush=True)
+    for action in ["continue", "delay", "switch", "exit"]:
+        page.locator("#restart").click()
+        backup(page)
+        page.evaluate("window.mode='pending'")
+        page.locator("#copy").tap()
+        if action == "continue":
+            page.locator("#hide").click()
+            page.locator("#cancel").click()
+        elif action == "delay":
+            page.clock.fast_forward(3600000)
+            assert page.locator(".words").is_visible()
+            page.locator("#cancel").click()
+        elif action == "exit":
+            page.evaluate("window.dispatchEvent(new PageTransitionEvent('pagehide'))")
+        else:
+            visibility(page, True)
+        page.evaluate("done()")
+        closed(page)
+        assert "clipboard" in page.locator("#copy-reminder").inner_text()
+        assert not page.locator(".words, canvas, .choices, #allow, #record").count()
+    assert events == ["page"]
+    state_empty(page, url)
+    ctx.close()
+    print(
+        "PASS mobile copy with test clipboard, denied and delayed writes, QR cleanup, app switch, three choices, 12 immediate retries on the same question, finish without sharing",
+        flush=True,
+    )
 
 
 def visibility(page, hidden):
@@ -61,37 +320,6 @@ def closed(page):
     page.locator("#restart").wait_for()
     assert not page.locator("input, .words, #allow, pre").count()
     assert "tpub" not in page.locator("#screen").inner_text()
-
-
-def check_address(page, branch):
-    field = page.locator("#address")
-    submit = page.locator("#compare")
-    field.fill("invalid input")
-    assert not field.input_value() and submit.is_disabled()
-    field.fill(get_addr(branch, 1))
-    submit.click()
-    assert field.input_value() == "" and page.locator(".error").is_visible()
-    assert not page.locator("#record, #allow").count()
-    assert "tpub" not in page.locator("#screen").inner_text()
-
-    def paste(value):
-        field.evaluate(
-            """(field,value)=>{
-        const clipboardData=new DataTransfer();
-        clipboardData.setData('text/plain',value);
-        field.dispatchEvent(new ClipboardEvent('paste',{clipboardData,cancelable:true}));
-        }""",
-            value,
-        )
-
-    paste("invalid input")
-    assert not field.input_value() and submit.is_disabled()
-    paste(get_addr(branch, 0))
-    assert not submit.is_disabled()
-    submit.click()
-    assert page.locator("#allow").is_visible() and not page.locator("#record").count()
-    assert "tpub" not in page.locator("#screen").inner_text()
-    fits(page)
 
 
 def happy(browser, url, width, height, offline=True):
@@ -121,25 +349,75 @@ def happy(browser, url, width, height, offline=True):
     page.on("pageerror", lambda _: events.append("error"))
     page.on("download", lambda _: events.append("download"))
     page.on("popup", lambda _: events.append("popup"))
+    local_file = url.startswith("file:")
+    if local_file:
+        ctx.set_offline(True)
     response = page.goto(url)
     assert response.status == 200
-    page.locator("#begin").wait_for()
+    page.locator("#bitcoin").wait_for()
     fits(page)
-    if os.getenv("BTC_PROOF_DIR") and offline:
+    if os.getenv("BTC_PROOF_DIR") and offline and not local_file:
         page.screenshot(
             path=Path(os.environ["BTC_PROOF_DIR"]) / f"Bitcoin-test-{width}.png",
             full_page=True,
         )
     ctx.set_offline(offline)
+    assert not page.locator(".credits, .later, footer, #screen details").count()
+    assert "Open-source tools" not in page.locator("body").inner_text()
+    assert "Which coins are coming next?" not in page.locator("body").inner_text()
+    assert page.evaluate("""async () => {
+        const fonts = await Promise.all(['700 25px Cinzel', '400 16px Lato', '700 16px Lato', '400 13px "JetBrains Mono"'].map(f => document.fonts.load(f)))
+        const face = selector => getComputedStyle(document.querySelector(selector)).fontFamily.split(',')[0].toLowerCase()
+        return fonts.every(matches => matches.length && matches.every(f => f.status === 'loaded')) &&
+            face('h1') === 'cinzel' && face('#bitcoin') === 'lato' && !!document.querySelector('.brand .coin-logo__node')
+    }""")
+    assert page.locator("#screen button").count() == 1
+    fits(page)
+    select_bitcoin(page)
+    fits(page)
+    if os.getenv("BTC_PROOF_DIR") and offline and not local_file:
+        page.screenshot(
+            path=Path(os.environ["BTC_PROOF_DIR"]) / f"Bitcoin-wallets-{width}.png",
+            full_page=True,
+        )
+    page.locator("#wallets").click()
+    assert page.locator(".wallets").is_visible()
+    assert not page.locator(".wallets p").count()
+    assert page.locator(".wallets li").all_text_contents() == [
+        "Trust Wallet",
+        "Exodus",
+        "Bitcoin.com Wallet",
+        "Blockchain.com",
+        "Coinbase Wallet",
+        "SafePal",
+        "Phantom",
+        "MetaMask",
+    ]
+    fits(page)
+    if os.getenv("BTC_PROOF_DIR") and offline and not local_file:
+        page.screenshot(
+            path=Path(os.environ["BTC_PROOF_DIR"]) / f"Wallet-popup-{width}.png",
+            full_page=True,
+        )
+    page.keyboard.press("Escape")
+    assert not page.locator(".wallets").is_visible()
+    page.locator("#wallets").click()
+    page.locator("#close-wallets").click()
+    assert not page.locator(".wallets").is_visible()
+    page.locator("#back").click()
     words = backup(page)
+    page.emulate_media(media="print")
+    assert not page.locator("body").is_visible()
+    page.emulate_media(media="screen")
     state_empty(page, url)
     dismiss(page)
-    visibility(page, True)
-    visibility(page, False)
     branch = independent(words)
-    check_address(page, branch)
     state_empty(page, url)
-    page.locator("#allow").click()
+    assert page.locator("#receiving-key").inner_text() == branch.to_public().to_base58()
+    assert page.locator("#receiving-key").evaluate("el => getComputedStyle(el).fontFamily.toLowerCase().includes('jetbrains mono')")
+    assert not page.locator("#record").is_visible()
+    check_copy(page)
+    page.locator("#screen details summary").click()
     record = json.loads(page.locator("#record").inner_text())
     assert record == {
         "version": 1,
@@ -150,7 +428,28 @@ def happy(browser, url, width, height, offline=True):
     }
     fits(page)
     state_empty(page, url)
-    page.locator("#close").click()
+    visibility(page, True)
+    assert "tpub" not in page.locator("#screen").text_content()
+    visibility(page, False)
+    assert page.locator("#receiving-key").inner_text() == record["receive"]
+    page.evaluate("""() => {
+        Object.defineProperty(navigator, 'clipboard', {value: {writeText:async value=>{
+          window.correctKey=value===document.querySelector('#receiving-key').textContent
+        }}})
+    }""")
+    page.locator("#copy-key").click()
+    assert page.evaluate("window.correctKey")
+    assert page.locator("#copy-key").inner_text() == "Copied"
+    page.locator("#decline").click()
+    assert "start setup again" in page.locator("dialog").inner_text()
+    page.locator("#go-back").click()
+    assert page.locator("#receiving-key").inner_text() == record["receive"]
+    page.locator("#allow").evaluate("button => button.click()")
+    assert page.locator("#allow").is_visible()
+    page.locator("#allow").click()
+    assert page.locator("#screen h1").inner_text() == "Bitcoin setup complete"
+    assert "No payment account was connected." in page.locator("#screen").inner_text()
+    check_copy(page)
     closed(page)
     state_empty(page, url)
     assert events == ["page"]
@@ -160,8 +459,12 @@ def happy(browser, url, width, height, offline=True):
         width,
         "x",
         height,
-        "offline" if offline else "connected",
-        "setup, independent restore, mismatch, consent, public fields, no extra network requests, logs or saved browser data",
+        (
+            "desktop file offline before opening"
+            if local_file
+            else "Worker offline after load" if offline else "Worker connected"
+        ),
+        "direct Review, independent restore, exact key copy, technical details, decline and return, explicit consent, no extra network requests, logs or saved browser data",
         flush=True,
     )
     return words, record
@@ -181,37 +484,36 @@ def lifecycle(browser, url):
     visibility(page, True)
     closed(page)
     page.locator("#restart").click()
+    words = backup(page)
+    page.clock.fast_forward(3600000)
+    assert " ".join(page.locator(".words li").all_text_contents()) == words
+    page.locator("#hide").click()
+    page.clock.fast_forward(3600000)
+    answer(page, words, wrong=True)
+    decline(page)
+    closed(page)
+    print("PASS desktop backup and quiz remain usable after one simulated hour each", flush=True)
+    page.locator("#restart").click()
     backup(page)
-    page.clock.fast_forward(181000)
+    dismiss(page)
+    page.clock.fast_forward(3600000)
+    assert page.locator("#copy-key").is_visible()
+    decline(page)
     closed(page)
     page.locator("#restart").click()
     backup(page)
     dismiss(page)
-    visibility(page, True)
-    page.clock.fast_forward(601000)
-    visibility(page, False)
+    page.locator("#decline").click()
+    page.keyboard.press("Escape")
+    assert page.locator("#allow").is_visible()
+    assert not page.locator("dialog").is_visible()
+    page.evaluate("window.dispatchEvent(new PageTransitionEvent('pagehide'))")
     closed(page)
-    for stage in ["decline", "hide", "export", "timeout"]:
-        page.locator("#restart").click()
-        branch = independent(backup(page))
-        dismiss(page)
-        check_address(page, branch)
-        if stage == "decline":
-            page.locator("#decline").click()
-        elif stage == "hide":
-            visibility(page, True)
-        else:
-            page.locator("#allow").click()
-            if stage == "timeout":
-                page.clock.fast_forward(121000)
-            else:
-                visibility(page, True)
-        closed(page)
     page.locator("#restart").click()
     backup(page)
     page.goto("about:blank")
     page.go_back()
-    page.wait_for_selector("#begin, #restart")
+    page.wait_for_selector("#bitcoin, #restart")
     assert not page.locator("input, .words, pre").count()
     page.evaluate(
         "window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))"
@@ -220,7 +522,7 @@ def lifecycle(browser, url):
     state_empty(page, url)
     ctx.close()
     print(
-        "PASS cancel, restart, visibility events, timeouts, decline, navigation, restored-page event",
+        "PASS cancel, restart, visibility events, unlimited review, decline, navigation, restored-page event",
         flush=True,
     )
 
@@ -230,10 +532,10 @@ def controls(browser, url):
     page = ctx.new_page()
     page.set_default_timeout(5000)
     page.goto(url + "#blocked")
-    assert not page.locator("#begin").count()
+    assert not page.locator("#bitcoin, #begin").count()
     page.goto(url)
     page.reload()
-    page.locator("#begin").wait_for()
+    page.locator("#bitcoin").wait_for()
     assert (
         page.evaluate(
             "async()=>{try{return (await fetch('/harmless')).status}catch{return 0}}"
@@ -242,7 +544,7 @@ def controls(browser, url):
     )
     page.goto("about:blank")
     page.set_content('<iframe src="' + url + '"></iframe>')
-    assert page.frame_locator("iframe").locator("#begin").count() == 0
+    assert page.frame_locator("iframe").locator("#bitcoin, #begin").count() == 0
 
     def alter(route):
         response = route.fetch()
@@ -253,11 +555,52 @@ def controls(browser, url):
 
     page.route(url, alter)
     page.goto(url)
-    assert not page.locator("#begin").count()
-    assert page.locator("#screen h1").inner_text() == "Setup is unavailable"
+    assert not page.locator("#bitcoin, #begin").count()
+    assert page.locator("#screen h1").inner_text() == "We couldn’t open setup"
     ctx.close()
     print(
         "PASS changed script blocked, harmless request blocked, frame and fragment refused",
+        flush=True,
+    )
+
+
+def local_controls(browser, url, desktop):
+    ctx = browser.new_context()
+    ctx.set_offline(True)
+    page = ctx.new_page()
+    page.set_default_timeout(5000)
+    for suffix in ["?share=1", "#details"]:
+        page.goto(desktop.as_uri() + suffix)
+        assert not page.locator("#bitcoin, #begin, .words").count()
+    with tempfile.TemporaryDirectory(prefix="desktop-integrity-") as tmp:
+        changed = Path(tmp) / "changed.html"
+        original = desktop.read_bytes()
+        changed.write_bytes(original.replace(b"<script>", b"<script> ", 1))
+        assert changed.read_bytes() != original
+        check = subprocess.run(
+            ["node", "tools/release.mjs", str(changed)], capture_output=True
+        )
+        assert check.returncode == 1 and b"Build check failed" in check.stderr
+        page.goto(changed.as_uri())
+        assert not page.locator("#bitcoin, #begin, .words").count()
+        assert page.locator("#screen h1").inner_text() == "We couldn’t open setup"
+    ctx.close()
+    for condition in [
+        "Object.defineProperty(window,'opener',{value:{}})",
+        "window.name='untrusted'",
+        "Object.defineProperty(navigator.serviceWorker,'controller',{value:{}})",
+        "Object.defineProperty(crypto,'getRandomValues',{value:undefined})",
+    ]:
+        ctx = browser.new_context()
+        page = ctx.new_page()
+        page.set_default_timeout(5000)
+        page.add_init_script(condition)
+        page.goto(url)
+        assert not page.locator("#bitcoin, #begin, .words").count()
+        assert page.locator("#screen h1").inner_text() == "We couldn’t start setup"
+        ctx.close()
+    print(
+        "PASS offline file changes, query, fragment, opener, named window, existing service worker and missing randomness refused",
         flush=True,
     )
 
@@ -271,14 +614,20 @@ def worker_controls(browser, url):
         window.tasks=[];
         window.Worker=class {
           constructor(){window.tasks.push(this)}
+          postMessage(profile){this.profile=profile}
           terminate(){}
         };
     }""")
+    select_bitcoin(page)
     page.locator("#begin").click()
     page.locator("#cancel").click()
     closed(page)
     page.locator("#restart").click()
+    select_bitcoin(page)
     page.locator("#begin").click()
+    assert page.evaluate("tasks.map(task => task.profile)") == [
+        {"version":1, "asset":"BTC", "network":"regtest", "format":"p2wpkh"}
+    ] * 2
     page.evaluate("""() => {
         tasks[0].onmessage({data:null});
         tasks[0].onerror(new Event('error'));
@@ -287,6 +636,7 @@ def worker_controls(browser, url):
     page.evaluate("tasks[1].onerror(new Event('error'))")
     closed(page)
     page.locator("#restart").click()
+    select_bitcoin(page)
     page.locator("#begin").click()
     page.evaluate("tasks[2].onmessage({data:{words:'invalid'}})")
     closed(page)
@@ -295,6 +645,53 @@ def worker_controls(browser, url):
         "PASS stale worker events ignored, failed worker and malformed record fail closed",
         flush=True,
     )
+
+
+def selection_control(browser, url):
+    ctx = browser.new_context()
+    page = ctx.new_page()
+    page.set_default_timeout(5000)
+    page.goto(url)
+    assert page.locator(".coin").count() == 1
+    select_bitcoin(page)
+    page.locator("#back").click()
+    assert not page.locator(".words, #allow, #record, #receiving-key").count()
+    page.evaluate("""() => {
+        const RealWorker = window.Worker;
+        window.Worker = class extends RealWorker {
+            postMessage(profile) {
+                super.postMessage({...profile, asset: 'BCH'});
+                super.postMessage(profile);
+            }
+        };
+    }""")
+    select_bitcoin(page)
+    page.locator("#begin").click()
+    closed(page)
+    assert not page.locator(".words, #allow, #record, #receiving-key").count()
+    ctx.close()
+    print("PASS changing coin clears setup and a mismatched request closes the real worker", flush=True)
+
+
+def receipt_control(browser, url):
+    ctx = browser.new_context()
+    page = ctx.new_page()
+    page.set_default_timeout(5000)
+    page.goto(url)
+    page.evaluate("""() => {
+        const RealWorker = window.Worker;
+        window.Worker = class extends RealWorker {
+            postMessage(data) {
+                super.postMessage(data.words ? {...data, first: 'changed'} : data);
+            }
+        };
+    }""")
+    select_bitcoin(page)
+    page.locator("#begin").click()
+    closed(page)
+    assert not page.locator(".words, #allow, #record, #receiving-key").count()
+    ctx.close()
+    print("PASS changed backup receipt refused before display", flush=True)
 
 
 def mismatch_control(browser, url):
@@ -307,7 +704,7 @@ def mismatch_control(browser, url):
         window.Worker = class extends RealWorker {
             constructor(url) {
                 super(url);
-                const other = new RealWorker(url);
+                const other = this.other = new RealWorker(url);
                 const message = worker => new Promise(resolve=>
                     worker.addEventListener('message',event=>{
                         event.stopImmediatePropagation();
@@ -318,21 +715,19 @@ def mismatch_control(browser, url):
                     this.dispatchEvent(new MessageEvent('message',{data:{...a,words:b.words}}));
                 });
             }
+            postMessage(profile) {
+                super.postMessage(profile);
+                this.other.postMessage(profile);
+            }
         };
     }""")
-    branch = independent(backup(page))
-    dismiss(page)
-    page.locator("#address").fill(get_addr(branch, 0))
-    page.locator("#compare").click()
-    assert (
-        page.locator(".error").is_visible()
-        and not page.locator("#allow, #record").count()
-    )
-    page.locator("#cancel").click()
+    select_bitcoin(page)
+    page.locator("#begin").click()
     closed(page)
+    assert not page.locator(".words, #allow, #record, #receiving-key").count()
     ctx.close()
     print(
-        "PASS a backup mixed with another account cannot pass its independent address comparison",
+        "PASS rejected a synthetic worker event mixing two accounts before showing any words",
         flush=True,
     )
 
@@ -359,9 +754,21 @@ def run():
                 result = happy(browser, url, 1280, 900)
                 happy(browser, url, 390, 844)
                 happy(browser, url, 1280, 900, offline=False)
+                desktop = Path(
+                    os.environ.get("BTC_DESKTOP", "dist/index.html")
+                ).resolve()
+                assert desktop.read_bytes() == Path("dist/index.html").read_bytes()
+                offline_url = desktop.as_uri()
+                desktop_result = happy(browser, offline_url, 1280, 900)
+                assert result[1] != desktop_result[1]
+                transfer_controls(browser, url)
+                transfer_controls(browser, offline_url)
                 lifecycle(browser, url)
                 controls(browser, url)
+                local_controls(browser, url, desktop)
                 worker_controls(browser, url)
+                selection_control(browser, url)
+                receipt_control(browser, url)
                 mismatch_control(browser, url)
             finally:
                 browser.close()
@@ -372,6 +779,8 @@ def run():
     if "--core" in sys.argv:
         with tempfile.TemporaryDirectory(prefix="btc-generator-") as private:
             recovery_trial(Path(private), *result)
+        with tempfile.TemporaryDirectory(prefix="btc-desktop-") as private:
+            recovery_trial(Path(private), *desktop_result)
 
 
 if __name__ == "__main__":

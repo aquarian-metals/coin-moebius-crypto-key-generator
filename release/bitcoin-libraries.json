@@ -1,0 +1,69 @@
+{
+  "coin": "BTC",
+  "networks": ["regtest", "mainnet"],
+  "format": "BIP39/BIP32/BIP84",
+  "packages": [
+    {
+      "name": "@scure/bip32",
+      "role": "Creates the Bitcoin receiving branch",
+      "author": "Paul Miller",
+      "version": "2.5.0",
+      "license": "MIT",
+      "source": "https://github.com/paulmillr/scure-bip32",
+      "integrity": "sha512-ZdQ3fO9XtSEu1iyJLMAmR3r0Io7UYqIXrOod+SJnlYqtTaWNXqcuVOFanSIGXQ5C6a8ZjkunHWu8be5X7eAElg==",
+      "published": "2026-12-09",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "@scure/bip39",
+      "role": "Creates and checks the recovery phrase",
+      "author": "Paul Miller",
+      "version": "2.5.0",
+      "license": "MIT",
+      "source": "https://github.com/paulmillr/scure-bip39",
+      "integrity": "sha512-xkr8ksnPEvrofXL/xO/hPejbGKQgWY7+trEyCOdV7ZcY+mZFbTHCgZEcEaRg73gU8UXXl1NxAlNRKwalsksLnA==",
+      "published": "2026-12-09",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "@scure/btc-signer",
+      "role": "Builds Bitcoin addresses",
+      "author": "Paul Miller",
+      "version": "2.5.0",
+      "license": "MIT",
+      "source": "https://github.com/paulmillr/scure-btc-signer",
+      "integrity": "sha512-NEc6GSeHjGEQUfU+pwBEcbujGdbYtnXr1+cJOJ4WL7PnRcYI3M9mkaRtYSlCRCdOVEj5oNIUQyxG0/XVcvc8LQ==",
+      "published": "2026-12-09",
+      "checked": "2026-12-22"
+    },
+    {
+      "name": "qr",
+      "role": "Draws QR codes on this device",
+      "author": "Paul Miller",
+      "version": "0.7.2",
+      "license": "MIT",
+      "source": "https://github.com/paulmillr/qr",
+      "integrity": "sha512-yovYRuacJBJkG9fWSwcB2bKZhr58c04DpOXguDU+rAAoJZdi6/J3DtlomkKqdd1MutIptIK+kigWmT7LKz8y7A==",
+      "published": "2026-09-28",
+      "checked": "2026-12-22"
+    }
+  ],
+  "support": {
+    "@noble/curves": {
+      "version": "2.5.0",
+      "integrity": "sha512-5PmvPl+TYtKIANX9oGbLxmwjRI2LDwO4jtu5KdHZxm+jVKpRcs8BGlBj3kZjIPkYnVMyEzEzdSXHtsuhcMuidQ=="
+    },
+    "@noble/hashes": {
+      "version": "2.5.0",
+      "integrity": "sha512-SJV8dKyHXdSX3YveupF9LGoP5fzCZVsB0uC9m30zc0b3/K6yElQq4VKAaCnw06yr2/sznoE7FrBBFRVtiUi7nA=="
+    },
+    "@scure/base": {
+      "version": "2.5.1",
+      "integrity": "sha512-pi38Cjk4fPUzffos11L3gf7w5WQMcY1PUG96T7FNb7OOdUxpvJaKg/SCSU/O8xaDqoJdcfDj1w3bz75wYW6fqQ=="
+    },
+    "micro-packed": {
+      "version": "0.12.0",
+      "integrity": "sha512-hVc6qYBGpcmgePzDHo1etYylcMuPI/rHkrWQ7RWnUz2ilKR3jDUN6YCDEqmnft+toqCChL6P4gnNrFPfB8GZ1w=="
+    }
+  }
+}
