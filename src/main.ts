@@ -6,7 +6,7 @@ import {
   type Generator,
   type Receiving,
 } from './generators.ts';
-import { disclosure, publicDetails } from './permission.ts';
+import { disclosure, savedDetails } from './permission.ts';
 import { requireNetwork, network } from './network.ts';
 
 declare const GENERATOR_SOURCE: string;
@@ -231,15 +231,11 @@ function intro(coin: Generator) {
   screenFor('start', 0, `Set up ${coin.name} payments`, 0);
   element(screen, 'p', 'Payments go straight to your wallet.');
   if (network === 'mainnet') {
+    element(screen, 'p', coin.restore);
     element(
       screen,
       'p',
-      'Use a fresh account for real payments. Restore your backup in a Bitcoin wallet that supports native SegWit (BIP84). Choose account 0 with no extra passphrase.',
-    );
-    element(
-      screen,
-      'p',
-      'Write the words on paper, in order. Never paste them into Coin Moebius. Anyone with these words can spend the bitcoin.',
+      `Write the words on paper, in order. Never paste them into Coin Moebius. Anyone with these words can spend the ${coin.spendingUnit}.`,
       'privacy',
     );
   } else walletList(coin);
@@ -395,7 +391,7 @@ function transferControls(row: HTMLElement, coin: Generator) {
   };
 }
 function showOnce(words: string, coin: Generator) {
-  quiz = questions(words, coin.wordCount);
+  quiz = questions(words, coin.wordCount, coin.words);
   screenFor('backup', 1, 'Your recovery phrase', 0);
   element(
     screen,
@@ -405,6 +401,14 @@ function showOnce(words: string, coin: Generator) {
   const list = element(screen, 'ol', '', 'words');
   for (const word of words.split(' ')) element(list, 'li', word);
   transferControls(element(screen, 'div', '', 'transfer'), coin);
+  if (coin.restoreDate) {
+    const day = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    element(
+      screen,
+      'p',
+      `Restore date: ${day}. Record it with your words. Your wallet asks for it when you restore.`,
+    ).id = 'restore-date';
+  }
   element(screen, 'p', 'You’ll see these words only once.', 'notice');
   button(actions(), 'hide', 'Continue', startQuiz);
 }
@@ -467,61 +471,74 @@ function review() {
       `On the Coin Moebius website, go to Providers → Crypto Direct → ${coin.name}.`,
     );
     if (network === 'mainnet') {
-      element(
-        screen,
-        'p',
-        'Restore your backup in your wallet first. Check its first Receive address against the one below. If they differ, stop. Only copy the public receiving key into the Dashboard.',
-        'privacy',
-      );
-      element(screen, 'h2', 'First Bitcoin address');
-      element(screen, 'pre', receiving.first).id = 'first-address';
+      element(screen, 'p', coin.check, 'privacy');
+      if (coin.firstLabel) {
+        element(screen, 'h2', coin.firstLabel);
+        element(screen, 'pre', receiving.first).id = 'first-address';
+      }
     } else element(screen, 'p', coin.manual, 'privacy');
   } else {
     screenFor('review', 3, `${coin.name} payment agreement`, 0);
     element(screen, 'p', coin.agreement, 'agreement').id = 'terms';
     if (dashboardOrigin) {
       element(screen, 'h2', 'What we save');
-      element(
-        screen,
-        'p',
-        `We save the public receiving key below for ${setupStore}. It lets us see past and future payments to this account. It can’t be used to spend your ${coin.spendingUnit}.`,
-      );
+      element(screen, 'p', coin.saved(setupStore));
       element(screen, 'h2', 'What stays private');
-      element(
-        screen,
-        'p',
-        'We don’t keep a copy of your recovery phrase (seed phrase), your private keys or any other private wallet details.',
-      );
+      element(screen, 'p', coin.kept);
     } else element(screen, 'p', coin.privacy, 'privacy');
   }
-  const heading = element(screen, 'div', '', 'heading-row');
-  element(heading, 'h2', copyOnly || dashboardOrigin ? coin.publicLabel : coin.shortLabel);
-  const { copy, restore, success } = copyButton(heading, 'copy-key', 'Copy ' + coin.publicLabel);
-  element(screen, 'pre', receiving.receive).id = 'receiving-key';
-  const error = element(screen, 'p', '', 'error');
-  error.setAttribute('role', 'status');
-  copy.onclick = async (event) => {
-    if (
-      !event.isTrusted ||
-      !copy.isConnected ||
-      copy.disabled ||
-      phase !== 'review' ||
-      !receiving ||
-      !alive()
-    )
-      return;
-    copy.disabled = true;
-    restore();
-    error.textContent = '';
-    try {
-      await navigator.clipboard.writeText(receiving.receive);
-      if (copy.isConnected && phase === 'review' && alive()) success();
-    } catch {
-      if (copy.isConnected) error.textContent = 'Select the key and copy it manually.';
-    } finally {
-      copy.disabled = false;
-    }
-  };
+  function copyable(
+    title: string,
+    label: string,
+    buttonId: string,
+    valueId: string,
+    read: (details: Receiving) => string,
+  ) {
+    if (!receiving) return;
+    const heading = element(screen, 'div', '', 'heading-row');
+    element(heading, 'h2', title);
+    const { copy, restore, success } = copyButton(heading, buttonId, 'Copy ' + label);
+    element(screen, 'pre', read(receiving)).id = valueId;
+    const error = element(screen, 'p', '', 'error');
+    error.setAttribute('role', 'status');
+    copy.onclick = async (event) => {
+      if (
+        !event.isTrusted ||
+        !copy.isConnected ||
+        copy.disabled ||
+        phase !== 'review' ||
+        !receiving ||
+        !alive()
+      )
+        return;
+      copy.disabled = true;
+      restore();
+      error.textContent = '';
+      try {
+        await navigator.clipboard.writeText(read(receiving));
+        if (copy.isConnected && phase === 'review' && alive()) success();
+      } catch {
+        if (copy.isConnected) error.textContent = 'Select the key and copy it manually.';
+      } finally {
+        copy.disabled = false;
+      }
+    };
+  }
+  copyable(
+    copyOnly || dashboardOrigin ? coin.publicLabel : coin.shortLabel,
+    coin.publicLabel,
+    'copy-key',
+    'receiving-key',
+    (details) => details.receive,
+  );
+  if (coin.viewLabel)
+    copyable(
+      coin.viewLabel,
+      coin.viewLabel,
+      'copy-view',
+      'view-key',
+      (details) => details.view ?? '',
+    );
   if (copyOnly) {
     button(screen, 'done', 'Done', chooseCoin);
     return;
@@ -532,12 +549,12 @@ function review() {
     for (const [label, value] of [
       ['Network', coin.name],
       ['Currency', coin.profile.asset],
-      ['Address format', 'Native SegWit'],
+      ['Address format', coin.addressFormat],
       ['Access', 'View only'],
     ] as const)
       element(technical, 'p', label + ' · ' + value);
     element(technical, 'pre', receiving.first).id = 'first-address';
-  } else element(technical, 'pre', JSON.stringify(publicDetails(receiving), null, 2)).id = 'record';
+  } else element(technical, 'pre', JSON.stringify(savedDetails(receiving), null, 2)).id = 'record';
   const row = element(screen, 'div', '', 'actions');
   const warning = element(screen, 'dialog');
   element(warning, 'h2', 'Leave without saving?').id = 'leave-title';
@@ -596,10 +613,12 @@ document.addEventListener('visibilitychange', () => {
     const key = screen.querySelector('#receiving-key');
     const record = screen.querySelector('#record');
     if (key) key.textContent = document.hidden ? '' : receiving.receive;
+    const view = screen.querySelector('#view-key');
+    if (view) view.textContent = document.hidden ? '' : (receiving.view ?? '');
     const first = screen.querySelector('#first-address');
     if (first) first.textContent = document.hidden ? '' : receiving.first;
     if (record)
-      record.textContent = document.hidden ? '' : JSON.stringify(publicDetails(receiving), null, 2);
+      record.textContent = document.hidden ? '' : JSON.stringify(savedDetails(receiving), null, 2);
     if (!document.hidden) alive();
     return;
   }

@@ -1,8 +1,10 @@
 # Open-source libraries
 
-Generated from [the reviewed dependencies](release/bitcoin-libraries.json) and their license files. Run `npm run credits` to refresh.
+Generated from [the reviewed dependencies](release/libraries.json) and their license files. Run `npm run credits` to refresh.
 
 ## @noble/curves 2.5.0
+
+[Paul Miller](https://github.com/paulmillr/noble-curves) · Does the curve math for Monero keys and addresses · MIT
 
 ```text
 The MIT License (MIT)
@@ -30,6 +32,8 @@ THE SOFTWARE.
 
 ## @noble/hashes 2.5.0
 
+[Paul Miller](https://github.com/paulmillr/noble-hashes) · Hashes Monero keys and address checksums · MIT
+
 ```text
 The MIT License (MIT)
 
@@ -55,6 +59,8 @@ THE SOFTWARE.
 ```
 
 ## @scure/base 2.5.1
+
+[Paul Miller](https://github.com/paulmillr/scure-base) · Writes Monero addresses in their text form · MIT
 
 ```text
 The MIT License (MIT)
@@ -216,6 +222,40 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+```
+
+## Monero English word list
+
+[The Monero Project](https://github.com/monero-project/monero) · Supplies the words of the Monero recovery phrase · BSD-3-Clause
+
+```text
+Copyright (c) 2014-2022, The Monero Project
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are
+permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of
+   conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list
+   of conditions and the following disclaimer in the documentation and/or other
+   materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors may be
+   used to endorse or promote products derived from this software without specific
+   prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL
+THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
+STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF
+THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
 Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)

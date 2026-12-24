@@ -1,6 +1,6 @@
 {
   "name": "coin-moebius-crypto-key-generator",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "description": "Crypto Direct key generation for browser and desktop receiving accounts",
   "type": "module",
   "private": true,
@@ -31,6 +31,9 @@
     "package:downloads": "npm run libraries:review && npm run release:check && python3 tools/archives.py downloads"
   },
   "dependencies": {
+    "@noble/curves": "2.5.0",
+    "@noble/hashes": "2.5.0",
+    "@scure/base": "2.5.1",
     "@scure/bip32": "2.5.0",
     "@scure/bip39": "2.5.0",
     "@scure/btc-signer": "2.5.0",

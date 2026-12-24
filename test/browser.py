@@ -6,6 +6,7 @@ import tempfile
 import traceback
 from importlib.metadata import version
 from pathlib import Path
+from monero.seed import Seed
 from playwright.sync_api import expect, sync_playwright
 from core import independent, recovery_trial
 
@@ -371,7 +372,8 @@ def happy(browser, url, width, height, offline=True):
         return fonts.every(matches => matches.length && matches.every(f => f.status === 'loaded')) &&
             face('h1') === 'cinzel' && face('#bitcoin') === 'lato' && !!document.querySelector('.brand .coin-logo__node')
     }""")
-    assert page.locator("#screen button").count() == 1
+    assert page.locator("#screen button").count() == 2
+    assert page.locator("#monero .symbol svg path").count() == 1
     fits(page)
     select_bitcoin(page)
     fits(page)
@@ -687,7 +689,7 @@ def selection_control(browser, url):
     page = ctx.new_page()
     page.set_default_timeout(5000)
     page.goto(url)
-    assert page.locator(".coin").count() == 1
+    assert page.locator(".coin").count() == 2
     select_bitcoin(page)
     page.locator("#back").click()
     assert not page.locator(".words, #allow, #record, #receiving-key").count()
@@ -767,6 +769,76 @@ def mismatch_control(browser, url):
     )
 
 
+def monero_account(browser, url, width, height):
+    ctx = browser.new_context(viewport={"width": width, "height": height})
+    page = ctx.new_page()
+    page.set_default_timeout(5000)
+    page.goto(url)
+    page.locator("#monero").click()
+    text = page.locator("#screen").inner_text()
+    assert "Set up Monero payments" in text and "25-word recovery phrase" in text
+    assert page.locator("#wallets").inner_text() == "See Monero wallets"
+    page.locator("#wallets").click()
+    assert page.locator(".wallets li").all_text_contents() == [
+        "Cake Wallet",
+        "Monero GUI Wallet",
+        "Feather Wallet",
+    ]
+    page.locator("#close-wallets").click()
+    page.locator("#begin").click()
+    page.locator("#hide").wait_for()
+    check_copy(page)
+    assert "Record all 25 words in order" in page.locator("#screen p").first.inner_text()
+    words = page.locator(".words li").all_text_contents()
+    assert len(words) == 25 and words[24] in words[:24]
+    assert page.locator("#restore-date").inner_text().startswith("Restore date: 20")
+    fits(page)
+    wallet = Seed(" ".join(words))
+    page.locator("#hide").click()
+    for _ in range(3):
+        position = int(page.locator("#position").inner_text().split("#")[-1])
+        assert 1 <= position <= 25
+        buttons = page.locator(".choices button")
+        options = buttons.all_text_contents()
+        assert len(set(options)) == 3 and sum(option in words for option in options) == 1
+        fits(page)
+        buttons.nth(options.index(words[position - 1])).click()
+    assert page.locator("#screen h1").inner_text() == "Monero payment agreement"
+    assert page.locator("#terms").inner_text() == (
+        "I allow Coin Moebius to save my Monero main address and private view key "
+        "to create a new address for each order and monitor payments."
+    )
+    address = page.locator("#receiving-key").inner_text()
+    view = page.locator("#view-key").inner_text()
+    assert address == str(wallet.public_address(net="stage")) and address.startswith("5")
+    assert view == wallet.secret_view_key()
+    assert page.locator("#copy-key").is_visible() and page.locator("#copy-view").is_visible()
+    assert not page.locator(".words, #first-address").count()
+    page.locator("#screen details summary").click()
+    record = json.loads(page.locator("#record").inner_text())
+    assert record == {
+        "version": 1,
+        "asset": "XMR",
+        "network": "stagenet",
+        "format": "subaddress",
+        "receive": address,
+        "view": view,
+    }
+    body = page.locator("body").inner_text()
+    assert wallet.secret_spend_key() not in body and words[0] + " " + words[1] not in body
+    fits(page)
+    visibility(page, True)
+    assert not page.locator("#view-key").inner_text() and not page.locator("#receiving-key").inner_text()
+    visibility(page, False)
+    assert page.locator("#view-key").inner_text() == view
+    page.locator("#allow").click()
+    assert page.locator("#screen h1").inner_text() == "Monero setup complete"
+    assert not page.locator("#view-key, #receiving-key, #record, .words").count()
+    state_empty(page, url)
+    ctx.close()
+    print("PASS Monero test account matches an independent wallet at", width)
+
+
 def run():
     server = subprocess.Popen(
         ["node", "tools/serve.mjs", "--ephemeral"], stdout=subprocess.PIPE, text=True
@@ -806,6 +878,8 @@ def run():
                 selection_control(browser, url)
                 receipt_control(browser, url)
                 mismatch_control(browser, url)
+                monero_account(browser, url, 1280, 900)
+                monero_account(browser, url, 390, 844)
             finally:
                 browser.close()
     finally:

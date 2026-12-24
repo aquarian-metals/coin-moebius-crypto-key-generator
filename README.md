@@ -1,6 +1,6 @@
 # Coin Moebius Crypto Key Generator
 
-The Coin Moebius Crypto Key Generator creates a separate account and backup for each coin. Bitcoin is first. The browser and desktop app use the same code. The generator cannot take payments or spend funds.
+The Coin Moebius Crypto Key Generator creates a separate account and backup for each coin. It makes Bitcoin and Monero accounts. The browser and desktop app use the same code. The generator cannot take payments or spend funds.
 
 ## Bitcoin setup
 
@@ -15,6 +15,22 @@ Check the release fingerprint before opening the file. Open the HTML file locall
 Select **Copy key**. In the Dashboard, open **Providers → Crypto Direct → Bitcoin**, choose **Enter it manually** and paste only the public receiving key starting with `xpub`. Compare the key and first address before you agree. Only the Dashboard can save the key. The generator cannot spend your bitcoin or recover your backup. Use a separate Bitcoin wallet to spend. To restore the account, choose native SegWit (BIP84), account zero, with no extra passphrase. The public receiving branch is `m/84'/0'/0'/0`.
 
 Build with `npm run build:mainnet` and verify with `npm run check:mainnet`. The self-contained file is `dist/mainnet/index.html`. Use `npm run desktop:mainnet` for the desktop app. Compare the complete HTML against [the reviewed release](release/mainnet.json) and inspect the resulting executable with `node tools/desktop-check.mjs --mainnet <executable>`.
+
+## Monero
+
+Select **Monero** on the coin screen. The generator makes a standard 25-word Monero recovery phrase. Cake Wallet restores it as a Legacy seed, and the Monero GUI wallet and Feather Wallet restore it too. Record the words and the restore date shown under them. Your wallet asks for that date when you restore.
+
+The last screen shows the **Monero main address** and the **Monero private view key**. Restore the backup in your wallet first and check that its main address matches. The private view key finds payments to the wallet and cannot spend. The recovery phrase and the private spend key never leave the page.
+
+The test build makes Monero stagenet addresses, which start with `5`. Never reuse a test backup for real payments. See [how the Monero steps are checked](docs/generators.md#monero).
+
+| Setting | Value |
+| --- | --- |
+| Backup | A private spend key from browser secure randomness, written as 25 English words in the original Monero format, with a checksum word and no passphrase |
+| Private view key | Keccak-256 of the private spend key, reduced to the curve order |
+| Main address | Account 0, index 0. Starts with `4` for real payments and `5` in the test build |
+| First order address | Account 0, subaddress 1. Starts with `8` for real payments and `7` in the test build |
+| Approved fields | `version` 1, `asset` XMR, `network` stagenet, `format` subaddress, `receive` containing the main address and `view` containing the private view key |
 
 ## Run a local test
 
@@ -44,7 +60,7 @@ You can run the automated trial without handling a recovery phrase or setting up
 
 ## Run the checks
 
-The test suite uses the pinned workerd runtime, Chrome, Python 3.12 and a separate Bitcoin library called embit. The full recovery trial also needs Bitcoin Core with `bitcoind` and `bitcoin-cli` on the path. It runs its own isolated local chain with peer networking off. It uses a fresh temporary directory for the chain and test wallets.
+The test suite uses the pinned workerd runtime, Chrome, Python 3.12, a separate Bitcoin library called embit and a separate Monero library called monero. The full recovery trial also needs Bitcoin Core with `bitcoind` and `bitcoin-cli` on the path. It runs its own isolated local chain with peer networking off. It uses a fresh temporary directory for the chain and test wallets.
 
 ```sh
 npm ci
