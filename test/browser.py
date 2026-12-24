@@ -105,7 +105,7 @@ def answer(page, words, wrong=False):
             ).count()
         buttons.nth(correct).click()
     assert len(positions) == 3
-    assert page.locator("#screen h1").inner_text() == "Bitcoin payment agreement"
+    assert page.locator("#screen h1").inner_text() == "Review your Bitcoin details"
     assert page.locator("#steps [aria-current]").inner_text() == "Review"
     assert page.locator("#allow").inner_text() == "I agree"
     assert page.locator("#decline").inner_text() == "I don’t agree"
@@ -803,7 +803,7 @@ def monero_account(browser, url, width, height):
         assert len(set(options)) == 3 and sum(option in words for option in options) == 1
         fits(page)
         buttons.nth(options.index(words[position - 1])).click()
-    assert page.locator("#screen h1").inner_text() == "Monero payment agreement"
+    assert page.locator("#screen h1").inner_text() == "Review your Monero details"
     assert page.locator("#terms").inner_text() == (
         "I allow Coin Moebius to save my Monero main address and private view key "
         "to create a new address for each order and monitor payments."

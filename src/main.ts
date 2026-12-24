@@ -478,7 +478,7 @@ function review() {
       }
     } else element(screen, 'p', coin.manual, 'privacy');
   } else {
-    screenFor('review', 3, `${coin.name} payment agreement`, 0);
+    screenFor('review', 3, `Review your ${coin.name} details`, 0);
     element(screen, 'p', coin.agreement, 'agreement').id = 'terms';
     if (dashboardOrigin) {
       element(screen, 'h2', 'What we save');
