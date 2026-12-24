@@ -214,8 +214,8 @@ export const monero = Object.freeze({
   check:
     'Restore your backup in your wallet first. Check its main address against the one below. If they differ, stop. Only copy the main address and the private view key into the Dashboard.',
   kept: 'We don’t keep a copy of your recovery phrase (seed phrase) or your private spend key.',
-  saved(store: string) {
-    return `We save the main address and private view key below for ${store}. They let us see past and future payments to this wallet. They can’t be used to spend your monero.`;
+  saved() {
+    return 'We save your Monero main address and private view key. Anyone with both can see the amount of every past and future payment to this wallet, including payments outside your store. These details can’t be used to spend your Monero.';
   },
   manual:
     'Select “Already have your main address and private view key? Enter them manually.” Paste both, choose Continue, then “I agree and save”.',

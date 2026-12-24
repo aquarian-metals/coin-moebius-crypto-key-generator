@@ -22,6 +22,10 @@ Select **Monero** on the coin screen. The generator makes a standard 25-word Mon
 
 The last screen shows the **Monero main address** and the **Monero private view key**. Restore the backup in your wallet first and check that its main address matches. The private view key finds payments to the wallet and cannot spend. The recovery phrase and the private spend key never leave the page.
 
+When you add Monero in Crypto Direct, use a separate wallet for your store with its own recovery phrase. A second account in your personal wallet shares the same private view key. Anyone with your main address and private view key can see the amounts of past and future payments to every account in that wallet.
+
+For personal use, we recommend moving your Monero to a separate personal wallet once the funds are available to spend. You can do this whenever you like. Moving the funds keeps later activity in your personal wallet private, but the original payment remains visible in your store wallet.
+
 The test build makes Monero stagenet addresses, which start with `5`. Never reuse a test backup for real payments. See [how the Monero steps are checked](docs/generators.md#monero).
 
 | Setting | Value |
