@@ -1,6 +1,6 @@
 {
   "name": "coin-moebius-crypto-key-generator",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "Crypto Direct key generation for browser and desktop receiving accounts",
   "type": "module",
   "private": true,

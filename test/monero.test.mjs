@@ -97,6 +97,10 @@ test('the generator makes, checks and hands over a Monero wallet with its view k
   const profile = { version: 1, asset: 'XMR', network: 'mainnet', format: 'subaddress' };
   const coin = generatorFor(structuredClone(profile));
   assert.equal(coin.id, 'monero');
+  assert.equal(
+    coin.saved('Bookshop'),
+    'We save your Monero main address and private view key. Anyone with both can see the amount of every past and future payment to this wallet, including payments outside your store. These details can’t be used to spend your Monero.',
+  );
   assert.throws(() => generatorFor({ ...profile, network: 'stagenet' }));
   const backup = generate(profile);
   assert.deepEqual(Object.keys(backup).sort(), ['first', 'profile', 'receive', 'view', 'words']);
