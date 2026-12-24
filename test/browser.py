@@ -527,6 +527,41 @@ def lifecycle(browser, url):
     )
 
 
+def outside_errors(browser, url):
+    ctx = browser.new_context()
+    page = ctx.new_page()
+    page.set_default_timeout(5000)
+    page.goto(url)
+    words = backup(page)
+    page.evaluate(
+        """() => {
+    window.dispatchEvent(new ErrorEvent('error',{message:'Script error.',filename:'chrome-extension://abc/scripts/inpage.js'}));
+    window.dispatchEvent(new PromiseRejectionEvent('unhandledrejection',{promise:Promise.resolve(),
+      reason:{stack:'Error: Failed to connect\\n    at Object.connect (chrome-extension://abc/scripts/inpage.js:9:5362)'}}));
+    Promise.reject(new Error('Failed to connect'));
+    }"""
+    )
+    page.wait_for_timeout(300)
+    assert " ".join(page.locator(".words li").all_text_contents()) == words
+    page.evaluate("window.dispatchEvent(new ErrorEvent('error',{filename:location.href}))")
+    assert page.locator("#screen h1").inner_text() == "We couldn’t finish setup"
+    assert not page.locator(".words").count()
+    page.locator("#restart").click()
+    backup(page)
+    page.evaluate(
+        """() => window.dispatchEvent(new PromiseRejectionEvent('unhandledrejection',{promise:Promise.resolve(),
+      reason:{stack:'Error\\n    at begin ('+location.href+':1:1)'}}))"""
+    )
+    assert page.locator("#screen h1").inner_text() == "We couldn’t finish setup"
+    assert not page.locator(".words").count()
+    state_empty(page, url)
+    ctx.close()
+    print(
+        "PASS errors from browser extensions leave setup open, errors from this page close it",
+        flush=True,
+    )
+
+
 def controls(browser, url):
     ctx = browser.new_context()
     page = ctx.new_page()
@@ -764,6 +799,7 @@ def run():
                 transfer_controls(browser, url)
                 transfer_controls(browser, offline_url)
                 lifecycle(browser, url)
+                outside_errors(browser, url)
                 controls(browser, url)
                 local_controls(browser, url, desktop)
                 worker_controls(browser, url)
