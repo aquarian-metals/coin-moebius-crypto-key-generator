@@ -625,11 +625,16 @@ window.addEventListener('pageshow', (e) => {
   if (e.persisted) stop();
 });
 window.addEventListener('hashchange', () => stop());
+function fromThisPage(source: unknown) {
+  return typeof source === 'string' && source.includes(location.href);
+}
 window.addEventListener('error', (e) => {
+  if (!fromThisPage(e.filename) && !fromThisPage(e.error?.stack)) return;
   e.preventDefault();
   failed();
 });
 window.addEventListener('unhandledrejection', (e) => {
+  if (!fromThisPage(e.reason?.stack)) return;
   e.preventDefault();
   failed();
 });
