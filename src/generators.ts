@@ -1,9 +1,15 @@
 import { bitcoin } from './bitcoin.ts';
+import { monero } from './monero.ts';
 import { requireNetwork } from './network.ts';
 
-export const generators = Object.freeze([bitcoin] as const);
+export const generators = Object.freeze([bitcoin, monero] as const);
 export type Generator = (typeof generators)[number];
-export type Receiving = Readonly<{ profile: Generator['profile']; receive: string; first: string }>;
+export type Receiving = Readonly<{
+  profile: Generator['profile'];
+  receive: string;
+  first: string;
+  view?: string;
+}>;
 
 function exactFields(value: unknown, fields: string[]): value is Record<string, unknown> {
   return (
@@ -40,22 +46,36 @@ export function isReceiving(data: unknown): data is Receiving {
   )
     return false;
   const { profile, receive, first } = data;
-  if (typeof receive !== 'string' || typeof first !== 'string') return false;
+  const view = 'view' in data ? data.view : undefined;
+  if (
+    typeof receive !== 'string' ||
+    typeof first !== 'string' ||
+    (view !== undefined && typeof view !== 'string')
+  )
+    return false;
   try {
-    return generatorFor(profile).validReceiving(receive, first);
+    return generatorFor(profile).validReceiving(receive, first, view);
   } catch {
     return false;
   }
 }
 
 export function acceptBackup(selected: Generator, data: unknown): Receiving {
+  const fields = ['profile', 'words', 'receive', 'first'];
+  if (selected.viewLabel) fields.push('view');
   if (
-    !exactFields(data, ['profile', 'words', 'receive', 'first']) ||
+    !exactFields(data, fields) ||
     generatorFor(data.profile) !== selected ||
     typeof data.words !== 'string' ||
     !selected.validWords(data.words) ||
     !isReceiving(data)
   )
     throw new Error('Invalid account');
-  return Object.freeze({ profile: selected.profile, receive: data.receive, first: data.first });
+  const { receive, first, view } = data;
+  return Object.freeze({
+    profile: selected.profile,
+    receive,
+    first,
+    ...(view === undefined ? {} : { view }),
+  });
 }

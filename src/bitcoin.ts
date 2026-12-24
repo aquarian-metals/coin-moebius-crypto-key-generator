@@ -55,9 +55,22 @@ export const bitcoin = Object.freeze({
     'MetaMask',
   ]),
   wordCount: 12,
+  words: wordlist as readonly string[],
+  restoreDate: false,
   spendingUnit: 'bitcoin',
   publicLabel: 'Bitcoin public receiving key',
   shortLabel: 'Bitcoin receiving key',
+  viewLabel: '',
+  firstLabel: 'First Bitcoin address',
+  addressFormat: 'Native SegWit',
+  restore:
+    'Use a fresh account for real payments. Restore your backup in a Bitcoin wallet that supports native SegWit (BIP84). Choose account 0 with no extra passphrase.',
+  check:
+    'Restore your backup in your wallet first. Check its first Receive address against the one below. If they differ, stop. Only copy the public receiving key into the Dashboard.',
+  kept: 'We don’t keep a copy of your recovery phrase (seed phrase), your private keys or any other private wallet details.',
+  saved(store: string) {
+    return `We save the public receiving key below for ${store}. It lets us see past and future payments to this account. It can’t be used to spend your bitcoin.`;
+  },
   manual:
     'Select “Already have your public receiving key? Enter it manually.” Paste this key, choose Continue, then “I agree and save”.',
   agreement:
@@ -67,7 +80,8 @@ export const bitcoin = Object.freeze({
   validWords(words: string) {
     return /^([a-z]+ ){11}[a-z]+$/.test(words) && validateMnemonic(words, wordlist);
   },
-  validReceiving(receive: string, first: string) {
+  validReceiving(receive: string, first: string, view?: string) {
+    if (view !== undefined) return false;
     if (receive.length !== 111 || first.length !== (network === 'mainnet' ? 42 : 44)) return false;
     try {
       return addressAt(receive, 0) === first;

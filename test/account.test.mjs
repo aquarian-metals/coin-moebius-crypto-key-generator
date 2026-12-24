@@ -95,7 +95,7 @@ test('three different random positions have one correct choice each, including r
   const words = Array.from({ length: 12 }, (_, i) => wordlist[i % 7]);
   const all = new Set();
   for (let i = 0; i < 128; i++) {
-    const quiz = questions(words.join(' '), bitcoin.wordCount);
+    const quiz = questions(words.join(' '), bitcoin.wordCount, bitcoin.words);
     assert.equal(quiz.length, 3);
     assert.equal(new Set(quiz.map((q) => q.position)).size, 3);
     for (const item of quiz) {
@@ -108,7 +108,7 @@ test('three different random positions have one correct choice each, including r
     }
   }
   assert.equal(all.size, 12);
-  assert.throws(() => questions('missing', bitcoin.wordCount));
+  assert.throws(() => questions('missing', bitcoin.wordCount, bitcoin.words));
 });
 
 test('reject mixed recovery words and public details before the worker releases them', () => {

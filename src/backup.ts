@@ -1,4 +1,3 @@
-import { wordlist } from '@scure/bip39/wordlists/english.js';
 import encodeQR from 'qr';
 
 export type Question = { position: number; answer: string; choices: string[] };
@@ -11,7 +10,7 @@ function pick(size: number) {
   return draw[0]! % size;
 }
 
-export function questions(phrase: string, count: number): Question[] {
+export function questions(phrase: string, count: number, wordlist: readonly string[]): Question[] {
   const words = phrase.split(' ');
   if (words.length !== count || count < 3) throw new Error('Invalid phrase length');
   const positions = words.map((_, i) => i);

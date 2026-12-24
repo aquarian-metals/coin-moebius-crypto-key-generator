@@ -4,7 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 export async function libraryNotices(policy, lock) {
   const sections = [
     '# Open-source libraries',
-    'Generated from [the reviewed dependencies](release/bitcoin-libraries.json) and their license files. Run `npm run credits` to refresh.',
+    'Generated from [the reviewed dependencies](release/libraries.json) and their license files. Run `npm run credits` to refresh.',
   ];
   const included = new Set();
   for (const [folder, meta] of Object.entries(lock.packages)) {
@@ -32,6 +32,15 @@ export async function libraryNotices(policy, lock) {
     );
     included.add(name);
   }
+  const moneroWords = (await readFile('src/monero-words-LICENSE.txt', 'utf8')).trim();
+  if (!moneroWords) throw new Error('Missing license for the Monero word list');
+  sections.push(
+    [
+      '## Monero English word list',
+      '[The Monero Project](https://github.com/monero-project/monero) · Supplies the words of the Monero recovery phrase · BSD-3-Clause',
+      '```text\n' + moneroWords + '\n```',
+    ].join('\n\n'),
+  );
   for (const name of ['cinzel', 'lato', 'jetbrainsmono']) {
     const notice = await readFile('src/fonts/' + name + '-OFL.txt', 'utf8');
     sections.push(notice.trim());
@@ -41,7 +50,7 @@ export async function libraryNotices(policy, lock) {
 
 export async function verifiedLibraries(refresh = false) {
   const read = (path) => readFile(path, 'utf8').then(JSON.parse);
-  const policy = await read('release/bitcoin-libraries.json');
+  const policy = await read('release/libraries.json');
   const pkg = await read('package.json');
   const lock = await read('package-lock.json');
   const notices = await libraryNotices(policy, lock);
@@ -66,12 +75,12 @@ export function assertLibraries(policy, pkg, lock, notices) {
   const expected = Object.keys(pkg.dependencies).sort();
   if (
     JSON.stringify(policy.networks) !== '["regtest","mainnet"]' ||
-    policy.coin !== 'BTC' ||
-    policy.format !== 'BIP39/BIP32/BIP84' ||
+    JSON.stringify(policy.coins) !== '["BTC","XMR"]' ||
+    JSON.stringify(policy.formats) !== '["BIP39/BIP32/BIP84","Monero 25-word seed"]' ||
     !list.length ||
     JSON.stringify(list.map((row) => row.name).sort()) !== JSON.stringify(expected)
   )
-    throw new Error('Unreviewed Bitcoin library');
+    throw new Error('Unreviewed library');
   for (const [path, meta] of Object.entries(lock.packages)) {
     if (!path || meta.dev) continue;
     const name = path.split('node_modules/').at(-1);

@@ -1,9 +1,11 @@
 import { generatorFor, type Generator } from './generators.ts';
 import { createBackup, verifyBackup } from './bitcoin-backup.ts';
+import { createMoneroBackup, verifyMoneroBackup } from './monero-backup.ts';
 
-type Backup = { words: string; receive: string; first: string };
+type Backup = { words: string; receive: string; first: string; view?: string };
 const creators = Object.freeze({
   bitcoin: { createBackup, verifyBackup },
+  monero: { createBackup: createMoneroBackup, verifyBackup: verifyMoneroBackup },
 } satisfies Record<
   Generator['id'],
   { createBackup: () => Backup; verifyBackup: (backup: Backup) => boolean }
@@ -12,9 +14,13 @@ const creators = Object.freeze({
 export function generate(profile: unknown) {
   const selected = generatorFor(profile);
   const creator = creators[selected.id];
-  const backup = creator.createBackup();
+  const backup: Backup = creator.createBackup();
   if (!creator.verifyBackup(backup)) throw new Error('Backup verification failed');
   return { profile: selected.profile, ...backup };
+}
+
+function viewOf(value: object) {
+  return 'view' in value ? value.view : undefined;
 }
 
 export function matchesBackup(original: ReturnType<typeof generate>, candidate: unknown) {
@@ -25,11 +31,12 @@ export function matchesBackup(original: ReturnType<typeof generate>, candidate: 
     !('words' in candidate) ||
     !('receive' in candidate) ||
     !('first' in candidate) ||
-    Object.keys(candidate).length !== 4
+    Object.keys(candidate).length !== Object.keys(original).length
   )
     return false;
   return (
     generatorFor(candidate.profile) === generatorFor(original.profile) &&
+    viewOf(candidate) === viewOf(original) &&
     candidate.words === original.words &&
     candidate.receive === original.receive &&
     candidate.first === original.first
