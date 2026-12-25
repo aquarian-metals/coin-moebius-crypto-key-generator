@@ -14,14 +14,14 @@ docs/generators.md docs/security/release.md docs/security/threat-model.md
 downloads/index.html release/fonts.json release/libraries.json release/regtest.json release/mainnet.json src-tauri/tauri.mainnet.conf.json
 src/fonts/cinzel-variable.woff2 src/fonts/jetbrains-mono-variable.woff2 src/fonts/lato-400.woff2 src/fonts/lato-700.woff2
 src/fonts/cinzel-OFL.txt src/fonts/jetbrainsmono-OFL.txt src/fonts/lato-OFL.txt
-src/bitcoin.ts src/bitcoin-backup.ts src/monero.ts src/monero-backup.ts src/monero-words.ts src/monero-words-LICENSE.txt src/generators.ts src/generate.ts src/backup.ts src/create.worker.ts src/delivery.mjs src/main.ts
+src/bitcoin.ts src/bitcoin-backup.ts src/ethereum.ts src/ethereum-backup.ts src/monero.ts src/monero-backup.ts src/monero-words.ts src/monero-words-LICENSE.txt src/generators.ts src/generate.ts src/backup.ts src/create.worker.ts src/delivery.mjs src/main.ts
 src/page.html src/permission.ts src/network.ts src/style.css
 src-tauri/Cargo.lock src-tauri/Cargo.toml src-tauri/build.rs src-tauri/tauri.conf.json
 src-tauri/src/main.rs src-tauri/src/desktop.rs
 src-tauri/examples/offline_check.rs src-tauri/examples/offline_check.js
 src-tauri/icons/32x32.png src-tauri/icons/128x128.png src-tauri/icons/128x128@2x.png
 src-tauri/icons/icon.ico src-tauri/icons/icon.icns src-tauri/icons/icon.png
-test/account.test.mjs test/generators.test.mjs test/monero.test.mjs test/monero-stagenet.test.mjs test/browser.py test/mainnet.py test/mainnet.test.mjs test/build.test.mjs test/core.py
+test/account.test.mjs test/ethereum.test.mjs test/generators.test.mjs test/monero.test.mjs test/monero-stagenet.test.mjs test/browser.py test/mainnet.py test/mainnet.test.mjs test/build.test.mjs test/core.py
 test/delivery.test.mjs test/desktop.test.mjs test/requirements.txt
 tools/archives.py tools/build.mjs tools/desktop-check.mjs tools/libraries.mjs
 tools/release.mjs tools/review-libraries.mjs tools/serve.mjs
@@ -37,6 +37,15 @@ def digest(data):
 
 
 def source(output, name_for_archive=source_name):
+    required = {
+        str(path)
+        for folder in ("src", "test")
+        for path in Path(folder).glob("*")
+        if path.is_file() and not path.name.startswith(".")
+    }
+    missing = required.difference(source_files)
+    if missing:
+        raise ValueError(f"Source archive missing {sorted(missing)}")
     with zipfile.ZipFile(output / name_for_archive, "w") as package:
         for name in sorted(source_files):
             path = Path(name)

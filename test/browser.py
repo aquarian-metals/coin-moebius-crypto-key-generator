@@ -45,6 +45,14 @@ def check_copy(page):
     )
 
 
+def check_ethereum_mark(page):
+    logo = page.locator("#ethereum .symbol svg")
+    assert logo.get_attribute("viewBox") == "-200 -200 2320 2320"
+    assert logo.locator("path").evaluate_all(
+        "paths => paths.map(path => [getComputedStyle(path).fill, getComputedStyle(path).opacity])"
+    ) == [["rgb(0, 0, 0)", opacity] for opacity in ["0.6", "0.45", "0.8", "0.45", "0.8"]]
+
+
 def select_bitcoin(page):
     assert not page.locator("#begin, .words, #record").count()
     check_copy(page)
@@ -376,7 +384,7 @@ def happy(browser, url, width, height, offline=True):
     }""")
     assert page.locator("#screen button").count() == 3
     assert page.locator("#monero .symbol svg path").count() == 1
-    assert page.locator("#ethereum .symbol svg path").count() == 6
+    check_ethereum_mark(page)
     fits(page)
     select_bitcoin(page)
     fits(page)
@@ -861,7 +869,7 @@ def ethereum_account(browser, url, width, height):
     page = ctx.new_page()
     page.set_default_timeout(5000)
     page.goto(url)
-    assert page.locator("#ethereum .symbol svg path").count() == 6
+    check_ethereum_mark(page)
     page.locator("#ethereum").click()
     text = page.locator("#screen").inner_text()
     assert "Set up Ethereum payments" in text and "12-word recovery phrase" in text
