@@ -4,7 +4,7 @@ Generated from [the reviewed dependencies](release/libraries.json) and their lic
 
 ## @noble/curves 2.5.0
 
-[Paul Miller](https://github.com/paulmillr/noble-curves) · Does the curve math for Monero keys and addresses · MIT
+[Paul Miller](https://github.com/paulmillr/noble-curves) · Does the curve math for Monero and Ethereum keys and addresses · MIT
 
 ```text
 The MIT License (MIT)
@@ -32,7 +32,7 @@ THE SOFTWARE.
 
 ## @noble/hashes 2.5.0
 
-[Paul Miller](https://github.com/paulmillr/noble-hashes) · Hashes Monero keys and address checksums · MIT
+[Paul Miller](https://github.com/paulmillr/noble-hashes) · Hashes Monero and Ethereum keys and address checksums · MIT
 
 ```text
 The MIT License (MIT)
@@ -88,7 +88,7 @@ THE SOFTWARE.
 
 ## @scure/bip32 2.5.0
 
-[Paul Miller](https://github.com/paulmillr/scure-bip32) · Creates the Bitcoin receiving branch · MIT
+[Paul Miller](https://github.com/paulmillr/scure-bip32) · Creates the Bitcoin receiving branch and the Ethereum account · MIT
 
 ```text
 The MIT License (MIT)

@@ -1,11 +1,13 @@
 import { generatorFor, type Generator } from './generators.ts';
 import { createBackup, verifyBackup } from './bitcoin-backup.ts';
+import { createEthereumBackup, verifyEthereumBackup } from './ethereum-backup.ts';
 import { createMoneroBackup, verifyMoneroBackup } from './monero-backup.ts';
 
 type Backup = { words: string; receive: string; first: string; view?: string };
 const creators = Object.freeze({
   bitcoin: { createBackup, verifyBackup },
   monero: { createBackup: createMoneroBackup, verifyBackup: verifyMoneroBackup },
+  ethereum: { createBackup: createEthereumBackup, verifyBackup: verifyEthereumBackup },
 } satisfies Record<
   Generator['id'],
   { createBackup: () => Backup; verifyBackup: (backup: Backup) => boolean }

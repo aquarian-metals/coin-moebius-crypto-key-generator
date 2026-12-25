@@ -1,8 +1,9 @@
 import { bitcoin } from './bitcoin.ts';
+import { ethereum } from './ethereum.ts';
 import { monero } from './monero.ts';
 import { requireNetwork } from './network.ts';
 
-export const generators = Object.freeze([bitcoin, monero] as const);
+export const generators = Object.freeze([bitcoin, monero, ethereum] as const);
 export type Generator = (typeof generators)[number];
 export type Receiving = Readonly<{
   profile: Generator['profile'];

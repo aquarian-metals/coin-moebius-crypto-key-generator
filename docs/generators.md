@@ -22,6 +22,16 @@ The unit tests compare the result with the fixed wallet in [Monero's own functio
 
 The receiving details are the main address and the private view key. The view key finds incoming payments and cannot spend. The recovery phrase and the private spend key never leave the page.
 
+## Ethereum
+
+The backup is twelve English BIP39 words with no passphrase. The receiving address is the account at `m/44'/60'/0'/0/0`, the first Ethereum account a wallet shows after a restore. The makers of these wallets publish that path: [MetaMask](https://github.com/MetaMask/eth-hd-keyring/blob/main/index.js), [Trust Wallet](https://github.com/trustwallet/wallet-core/blob/master/registry.json), [Exodus](https://www.exodus.com/support/article/1795-derivation-paths-in-exodus) and [Phantom](https://help.phantom.com/hc/en-us/articles/12988493966227). Phantom also shows accounts on two older paths when they hold funds, and the first account still uses this one.
+
+`src/ethereum-backup.ts` derives the account with [@scure/bip39](https://github.com/paulmillr/scure-bip39) and [@scure/bip32](https://github.com/paulmillr/scure-bip32). `src/ethereum.ts` turns the public key into an address with secp256k1 from [@noble/curves](https://github.com/paulmillr/noble-curves) and Keccak-256 from [@noble/hashes](https://github.com/paulmillr/noble-hashes), then writes it with the [EIP-55](https://eips.ethereum.org/EIPS/eip-55) mixed-case checksum. These packages share a maintainer with the Bitcoin and Monero ones, so the same publisher risk applies. No new package was added.
+
+The unit tests compare the result with two well-known wallets: the `test … junk` phrase that Hardhat and Foundry ship, whose first account is `0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266`, and the `abandon … about` phrase, whose first account is `0x9858EfFD232B4033E47d90003D41EC34EcaEda94`. The browser tests compare every account the page makes with a separate implementation: embit for the words and the key, and pycryptodome for Keccak-256. No restore in a consumer wallet app has been recorded for this build yet.
+
+The receiving detail is the address alone. It shows payments and cannot spend. The recovery phrase and the private key never leave the page. The test build names the Sepolia test network in its record, and an Ethereum address is the same on every network, so a test backup must never be reused for real payments.
+
 ## Before accepting a generator or update
 
 1. Review the public source, authors, project history, issue response, security reports, release activity and license. Reject abandoned, archived or deprecated components. Record the exact version, upstream link, release date, integrity hash and credit in the network’s review record.

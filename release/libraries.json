@@ -1,11 +1,11 @@
 {
-  "coins": ["BTC", "XMR"],
+  "coins": ["BTC", "XMR", "ETH"],
   "networks": ["regtest", "mainnet"],
-  "formats": ["BIP39/BIP32/BIP84", "Monero 25-word seed"],
+  "formats": ["BIP39/BIP32/BIP84", "Monero 25-word seed", "BIP39/BIP32/BIP44"],
   "packages": [
     {
       "name": "@noble/curves",
-      "role": "Does the curve math for Monero keys and addresses",
+      "role": "Does the curve math for Monero and Ethereum keys and addresses",
       "author": "Paul Miller",
       "version": "2.5.0",
       "license": "MIT",
@@ -16,7 +16,7 @@
     },
     {
       "name": "@noble/hashes",
-      "role": "Hashes Monero keys and address checksums",
+      "role": "Hashes Monero and Ethereum keys and address checksums",
       "author": "Paul Miller",
       "version": "2.5.0",
       "license": "MIT",
@@ -38,7 +38,7 @@
     },
     {
       "name": "@scure/bip32",
-      "role": "Creates the Bitcoin receiving branch",
+      "role": "Creates the Bitcoin receiving branch and the Ethereum account",
       "author": "Paul Miller",
       "version": "2.5.0",
       "license": "MIT",

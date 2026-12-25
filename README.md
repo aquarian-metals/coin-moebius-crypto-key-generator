@@ -1,6 +1,6 @@
 # Coin Moebius Crypto Key Generator
 
-The Coin Moebius Crypto Key Generator creates a separate account and backup for each coin. It makes Bitcoin and Monero accounts. The browser and desktop app use the same code. The generator cannot take payments or spend funds.
+The Coin Moebius Crypto Key Generator creates a separate account and backup for each coin. It makes Bitcoin, Monero and Ethereum accounts. The browser and desktop app use the same code. The generator cannot take payments or spend funds.
 
 ## Bitcoin setup
 
@@ -35,6 +35,22 @@ The test build makes Monero stagenet addresses, which start with `5`. Never reus
 | Main address | Account 0, index 0. Starts with `4` for real payments and `5` in the test build |
 | First order address | Account 0, subaddress 1. Starts with `8` for real payments and `7` in the test build |
 | Approved fields | `version` 1, `asset` XMR, `network` stagenet, `format` subaddress, `receive` containing the main address and `view` containing the private view key |
+
+## Ethereum
+
+Select **Ethereum** on the coin screen. The generator makes a 12-word recovery phrase and shows the first Ethereum account it opens. One address receives ETH and every coin on Ethereum that Crypto Direct supports, so you set it up once.
+
+The last screen shows the **Ethereum receiving address**. Restore the backup in your wallet first and check that its first Ethereum address matches. The address shows past and future payments and cannot spend. The recovery phrase and the private key never leave the page.
+
+Use a fresh account for your store. Keep it a regular account. A wallet's smart account upgrade changes how the address accepts payments, and ETH orders stop until the upgrade is removed.
+
+The test build is for the Sepolia test network. An Ethereum address looks the same on every network, so never reuse a test backup for real payments. See [how the Ethereum steps are checked](docs/generators.md#ethereum).
+
+| Setting | Value |
+| --- | --- |
+| Backup | 128 bits from browser secure randomness, written as 12 English BIP39 words with no passphrase |
+| Receiving address | The account at `m/44'/60'/0'/0/0`, written in mixed case with its EIP-55 checksum |
+| Approved fields | `version` 1, `asset` ETH, `network` sepolia, `format` account and `receive` containing the receiving address |
 
 ## Run a local test
 
