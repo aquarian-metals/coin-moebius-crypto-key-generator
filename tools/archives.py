@@ -94,6 +94,7 @@ def downloads(output, mainnet=False):
         landing = landing.replace(before, after)
     document = page.decode("utf8")
     header = re.search(r"<header>.*?</header>", document, re.S)[0]
+    header = re.sub(r"(?m)^[ \t]+$", "", header)
     styles = re.search(r"<style>.*?</style>", document, re.S)[0]
     landing = landing.replace('<template id="app-header"></template>', header)
     landing = landing.replace("<style>", styles + "\n    <style>", 1)
