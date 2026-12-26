@@ -99,6 +99,17 @@
         padding: 0 2px;
         flex-wrap: wrap;
       }
+      summary {
+        cursor: pointer;
+        color: var(--cm-color-primary);
+        font-weight: 700;
+      }
+      details p {
+        margin: 0.85rem 0 0;
+      }
+      details code {
+        overflow-wrap: anywhere;
+      }
       footer nav {
         display: flex;
         gap: 20px;
@@ -206,6 +217,28 @@
             ></a>
           </li>
         </ul>
+        <details>
+          <summary>How to open the app</summary>
+          <p>
+            <b>macOS</b> · Unzip the app and move it to Applications. Go offline and open it. If
+            macOS can’t verify the developer, dismiss the alert. In System Settings → Privacy &amp;
+            Security, find the app, select Open Anyway and confirm.
+          </p>
+          <p>
+            <b>Windows</b> · Choose Extract All and keep the files together. Go offline and open
+            <code>coin-moebius-generator.exe</code>. If SmartScreen says the app is unrecognized,
+            choose More info → Run anyway when available.
+          </p>
+          <p>
+            <b>Ubuntu or Debian</b> · In the download folder, open a terminal and run
+            <code>sudo apt install ./crypto-direct-linux-test-amd64.deb</code>. Let it finish, then
+            go offline and open the app from the applications menu.
+          </p>
+          <p>
+            Stop if the checksum differs or the system reports damage or malware. Leave security
+            settings on.
+          </p>
+        </details>
       </section>
       <footer>
         <nav aria-label="Source and verification">
