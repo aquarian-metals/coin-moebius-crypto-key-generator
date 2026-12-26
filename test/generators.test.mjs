@@ -11,7 +11,11 @@ const profile = { version: 1, asset: 'BTC', network: 'regtest', format: 'p2wpkh'
 test('select only reviewed coin profiles before drawing any randomness', (t) => {
   assert.deepEqual(
     generators.map((coin) => coin.profile),
-    [profile, { version: 1, asset: 'XMR', network: 'stagenet', format: 'subaddress' }],
+    [
+      profile,
+      { version: 1, asset: 'XMR', network: 'stagenet', format: 'subaddress' },
+      { version: 1, asset: 'ETH', network: 'sepolia', format: 'account' },
+    ],
   );
   assert.ok(
     Object.isFrozen(generators) && Object.isFrozen(bitcoin) && Object.isFrozen(bitcoin.profile),

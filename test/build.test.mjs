@@ -80,3 +80,24 @@ test('only the loopback GET for the exact page is served', async (t) => {
   assert.equal((await fetch(url + 'manifest.json')).status, 404);
   assert.equal((await fetch(url, { method: 'POST' })).status, 404);
 });
+
+test('the offline source package includes every generator and its tests', async (t) => {
+  const cwd = await mkdtemp(join(tmpdir(), 'cm-source-'));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  const archive = spawnSync('python3', ['tools/archives.py', 'source', cwd], { encoding: 'utf8' });
+  assert.equal(archive.status, 0, archive.stderr);
+  const zip = join(cwd, 'Crypto-Direct-source-test.zip');
+  const extract = spawnSync('python3', ['-m', 'zipfile', '-e', zip, cwd], { encoding: 'utf8' });
+  assert.equal(extract.status, 0, extract.stderr);
+  const root = join(cwd, 'coin-moebius-crypto-key-generator');
+  for (const asset of ['bitcoin', 'monero', 'ethereum']) {
+    for (const suffix of ['.ts', '-backup.ts']) {
+      const file = 'src/' + asset + suffix;
+      assert.deepEqual(await readFile(join(root, file)), await readFile(file));
+    }
+  }
+  assert.deepEqual(
+    await readFile(join(root, 'test/ethereum.test.mjs')),
+    await readFile('test/ethereum.test.mjs'),
+  );
+});

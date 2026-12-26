@@ -1,18 +1,16 @@
 # Coin Moebius Crypto Key Generator
 
-The Coin Moebius Crypto Key Generator creates a separate account and backup for each coin. It makes Bitcoin and Monero accounts. The browser and desktop app use the same code. The generator cannot take payments or spend funds.
+The Coin Moebius Crypto Key Generator creates a separate account and backup for each coin. It makes Bitcoin, Monero and Ethereum accounts. The browser and desktop app use the same code. The generator cannot take payments or spend funds.
 
 ## Bitcoin setup
 
-In the Dashboard, choose **Providers → Crypto Direct**, select your store and choose **Set up** next to Bitcoin. **Create a new Bitcoin Account** starts in your browser. Record the 12 words offline and answer the three questions. Check the receiving key and first address. Only if you agree does the generator pass the public receiving key and account format to the Dashboard. The words and private keys stay in the generator.
+Open **Providers → Connect a provider → Crypto Direct** in the dashboard. Name the wallet and choose **Bitcoin**. For an existing Crypto Direct wallet, open it and choose **Add a coin**. Select **Create a new recovery phrase here** to begin in your browser. Record all 12 words offline and answer the three backup questions. Compare the public receiving key and first address with your wallet. Only after you agree does the generator share the public receiving key and account format with the dashboard. The recovery words and private keys stay on your device.
 
 ## Offline setup
 
-Use **Download the desktop app** if you prefer to create the account offline.
+Choose **Create a recovery phrase in the desktop app** and download the app for your computer. Before opening the download, compare its SHA-256 hash with the published checksums for the same version. If they differ, stop. Disconnect from the internet, open the app and choose Bitcoin, Monero or Ethereum. Write down the words in order and answer the three questions. Never enter an existing recovery phrase into the generator. A build marked **Test mode** is for practice only.
 
-Check the release fingerprint before opening the file. Open the HTML file locally in your browser or use the desktop app for the same release. If you see **Test mode**, use that file only for practice. Select **Bitcoin**, create an account, record all 12 words in order and answer the three backup questions. Keep the words private. The generator never asks for an existing backup.
-
-Select **Copy key**. In the Dashboard, open **Providers → Crypto Direct → Bitcoin**, choose **Enter it manually** and paste only the public receiving key starting with `xpub`. Compare the key and first address before you agree. Only the Dashboard can save the key. The generator cannot spend your bitcoin or recover your backup. Use a separate Bitcoin wallet to spend. To restore the account, choose native SegWit (BIP84), account zero, with no extra passphrase. The public receiving branch is `m/84'/0'/0'/0`.
+For Bitcoin, restore the backup in a separate wallet. Choose native SegWit (BIP84), account zero, with no extra passphrase. The receiving branch is `m/84'/0'/0'/0`. In the dashboard, choose **Continue** and paste only the public receiving key starting with `xpub`. Check the first address and key against your wallet before saving. Keep your backup safe. Only your wallet can spend the bitcoin.
 
 Build with `npm run build:mainnet` and verify with `npm run check:mainnet`. The self-contained file is `dist/mainnet/index.html`. Use `npm run desktop:mainnet` for the desktop app. Compare the complete HTML against [the reviewed release](release/mainnet.json) and inspect the resulting executable with `node tools/desktop-check.mjs --mainnet <executable>`.
 
@@ -35,6 +33,24 @@ The test build makes Monero stagenet addresses, which start with `5`. Never reus
 | Main address | Account 0, index 0. Starts with `4` for real payments and `5` in the test build |
 | First order address | Account 0, subaddress 1. Starts with `8` for real payments and `7` in the test build |
 | Approved fields | `version` 1, `asset` XMR, `network` stagenet, `format` subaddress, `receive` containing the main address and `view` containing the private view key |
+
+## Ethereum
+
+Select **Ethereum** on the coin screen. The generator makes a 12-word recovery phrase and shows the first Ethereum account it opens. One address receives ETH and every coin on Ethereum that Crypto Direct supports, so you set it up once.
+
+The last screen shows the **Ethereum receiving address**. Restore the backup in your wallet first and check that its first Ethereum address matches. This public address lets Coin Moebius check payments. The recovery phrase and private key stay on your device.
+
+Use a separate, regular Ethereum account for your store. Some wallet apps offer smart features that change how the address receives ETH. If Crypto Direct confirms this change, new ETH orders pause. Other coins are unaffected.
+
+To resume, open **Providers** and select **Edit Ethereum address** in the notice. Copy a receiving address from a regular account without smart features, compare it with your wallet and save. ETH and all five tokens on this connection will use that address for new orders. Keep access to the old wallet for open orders. Never enter recovery words or a spending key in the dashboard.
+
+The test build is for the Sepolia test network. An Ethereum address looks the same on every network, so never reuse a test backup for real payments. See [how the Ethereum steps are checked](docs/generators.md#ethereum).
+
+| Setting | Value |
+| --- | --- |
+| Backup | 128 bits from browser secure randomness, written as 12 English BIP39 words with no passphrase |
+| Receiving address | The account at `m/44'/60'/0'/0/0`, written in mixed case with its EIP-55 checksum |
+| Approved fields | `version` 1, `asset` ETH, `network` sepolia, `format` account and `receive` containing the receiving address |
 
 ## Run a local test
 

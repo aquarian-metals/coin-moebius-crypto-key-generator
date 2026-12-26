@@ -8,7 +8,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'"
     />
-    <meta name="version" content="0.8.2" />
+    <meta name="version" content="0.9.0" />
     <title>Crypto Direct · Coin Moebius</title>
     <style>
       footer,
@@ -99,6 +99,17 @@
         padding: 0 2px;
         flex-wrap: wrap;
       }
+      summary {
+        cursor: pointer;
+        color: var(--cm-color-primary);
+        font-weight: 700;
+      }
+      details p {
+        margin: 0.85rem 0 0;
+      }
+      details code {
+        overflow-wrap: anywhere;
+      }
       footer nav {
         display: flex;
         gap: 20px;
@@ -160,7 +171,7 @@
     <main>
       <section>
         <h1>Crypto Direct</h1>
-        <p>Set up payments for your wallet.</p>
+        <p>Set up Bitcoin, Monero or Ethereum payments.</p>
         <a class="open" href="Crypto-Direct-browser-test.html"
           >Open in browser
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
@@ -172,12 +183,17 @@
             three questions. On the last screen, choose Copy key.
           </p>
           <p>
-            In Crypto Direct, choose Enter it manually and paste the public receiving key. It starts
-            with <b>xpub</b>. Compare the key and first address before you agree. Never paste your
-            recovery words or a private key.
+            In Crypto Direct, choose Use an existing wallet and paste the public receiving key. It
+            starts with <b>xpub</b>. Compare the key and first address before you agree. Never paste
+            your recovery words or a private key.
           </p>
         </div>
         <h2>Download for offline use</h2>
+        <p>
+          Compare the SHA-256 hash of your download with the Checksums file below. If it matches,
+          disconnect before opening the app. Save your recovery words offline. Only enter the
+          receiving details shown after the backup check in Crypto Direct.
+        </p>
         <ul>
           <li>
             <a download href="Crypto-Direct-macOS-test.zip"
@@ -201,6 +217,28 @@
             ></a>
           </li>
         </ul>
+        <details>
+          <summary>How to open the app</summary>
+          <p>
+            <b>macOS</b> · Unzip the app and move it to Applications. Go offline and open it. If
+            macOS can’t verify the developer, dismiss the alert. In System Settings → Privacy &amp;
+            Security, find the app, select Open Anyway and confirm.
+          </p>
+          <p>
+            <b>Windows</b> · Choose Extract All and keep the files together. Go offline and open
+            <code>coin-moebius-generator.exe</code>. If SmartScreen says the app is unrecognized,
+            choose More info → Run anyway when available.
+          </p>
+          <p>
+            <b>Ubuntu or Debian</b> · In the download folder, open a terminal and run
+            <code>sudo apt install ./crypto-direct-linux-test-amd64.deb</code>. Let it finish, then
+            go offline and open the app from the applications menu.
+          </p>
+          <p>
+            Stop if the checksum differs or the system reports damage or malware. Leave security
+            settings on.
+          </p>
+        </details>
       </section>
       <footer>
         <nav aria-label="Source and verification">

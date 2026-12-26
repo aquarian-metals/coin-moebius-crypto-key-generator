@@ -1,5 +1,6 @@
 import re
 from pathlib import Path
+from Cryptodome.Hash import keccak
 from embit import bip32, bip39, networks, script
 from monero.seed import Seed
 from playwright.sync_api import sync_playwright
@@ -50,7 +51,7 @@ def exercise_monero(browser, width):
     for event in ("console","pageerror","websocket","popup","download"):
         page.on(event, lambda _: events.append("unexpected"))
     page.goto(url)
-    assert page.locator(".coin").count() == 2
+    assert page.locator(".coin").count() == 3
     page.locator("#monero").click()
     assert "25-word legacy seed" in page.locator("#screen").inner_text()
     page.locator("#begin").click()
@@ -79,10 +80,62 @@ def exercise_monero(browser, width):
     assert not events
     ctx.close()
 
+def first_ethereum_address(words):
+    root = bip32.HDKey.from_seed(bip39.mnemonic_to_seed(words))
+    point = root.derive("m/44h/60h/0h/0/0").key.get_public_key()
+    point.compressed = False
+    digits = keccak.new(digest_bits=256, data=point.sec()[1:]).hexdigest()[24:]
+    mark = keccak.new(digest_bits=256, data=digits.encode()).hexdigest()
+    return "0x" + "".join(
+        digit.upper() if int(sign, 16) >= 8 else digit for digit, sign in zip(digits, mark)
+    )
+
+def exercise_ethereum(browser, width):
+    assert first_ethereum_address(
+        "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+    ) == "0x9858EfFD232B4033E47d90003D41EC34EcaEda94"
+    url = Path("dist/mainnet/index.html").resolve().as_uri()
+    ctx = browser.new_context(viewport={"width":width, "height":850}, offline=True)
+    page = ctx.new_page()
+    events = []
+    page.on("request", lambda r: events.append("request") if r.url != url and not r.url.startswith(("blob:", "data:")) else None)
+    for event in ("console","pageerror","websocket","popup","download"):
+        page.on(event, lambda _: events.append("unexpected"))
+    page.goto(url)
+    assert page.locator(".coin").count() == 3
+    page.locator("#ethereum").click()
+    assert "12-word recovery phrase" in page.locator("#screen").inner_text()
+    page.locator("#begin").click()
+    page.locator("#hide").wait_for()
+    words = page.locator(".words li").all_text_contents()
+    assert len(words)==12
+    assert not page.locator("#restore-date").count()
+    expected = first_ethereum_address(" ".join(words))
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator("#hide").click()
+    for _ in range(3):
+        n = int(page.locator("#position").inner_text().split("#")[-1])
+        choices = page.locator(".choices button")
+        options = choices.all_text_contents()
+        assert len(set(options)) == 3 and sum(option in words for option in options) == 1
+        choices.nth(options.index(words[n-1])).click()
+    assert not page.locator(".words, #allow, #record, #first-address, #view-key, input").count()
+    address = page.locator("#receiving-key").inner_text()
+    assert address == expected and address.startswith("0x") and len(address) == 42
+    assert words[0] + " " + words[1] not in page.locator("body").inner_text()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator("#done").click()
+    assert not page.locator(".words,#view-key,#receiving-key").count()
+    assert page.evaluate("!localStorage.length && !sessionStorage.length")
+    assert not events
+    ctx.close()
+
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="chrome",headless=True)
     try:
         for size in (390,1440):
+            exercise_ethereum(browser,size)
+            print("PASS offline Ethereum backup and address match independent wallet at",size)
             exercise(browser,size)
             print("PASS offline Bitcoin backup and address match independent wallet at",size)
             exercise_monero(browser,size)

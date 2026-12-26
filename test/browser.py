@@ -6,6 +6,8 @@ import tempfile
 import traceback
 from importlib.metadata import version
 from pathlib import Path
+from Cryptodome.Hash import keccak
+from embit import bip32, bip39
 from monero.seed import Seed
 from playwright.sync_api import expect, sync_playwright
 from core import independent, recovery_trial
@@ -41,6 +43,14 @@ def check_copy(page):
     assert page.evaluate(
         """() => !/regtest|disposable|seed generator|bip39|segwit|bcrt1q…/i.test(document.title + " " + document.body.innerText)"""
     )
+
+
+def check_ethereum_mark(page):
+    logo = page.locator("#ethereum .symbol svg")
+    assert logo.get_attribute("viewBox") == "-200 -200 2320 2320"
+    assert logo.locator("path").evaluate_all(
+        "paths => paths.map(path => [getComputedStyle(path).fill, getComputedStyle(path).opacity])"
+    ) == [["rgb(0, 0, 0)", opacity] for opacity in ["0.6", "0.45", "0.8", "0.45", "0.8"]]
 
 
 def select_bitcoin(page):
@@ -372,8 +382,9 @@ def happy(browser, url, width, height, offline=True):
         return fonts.every(matches => matches.length && matches.every(f => f.status === 'loaded')) &&
             face('h1') === 'cinzel' && face('#bitcoin') === 'lato' && !!document.querySelector('.brand .coin-logo__node')
     }""")
-    assert page.locator("#screen button").count() == 2
+    assert page.locator("#screen button").count() == 3
     assert page.locator("#monero .symbol svg path").count() == 1
+    check_ethereum_mark(page)
     fits(page)
     select_bitcoin(page)
     fits(page)
@@ -689,7 +700,7 @@ def selection_control(browser, url):
     page = ctx.new_page()
     page.set_default_timeout(5000)
     page.goto(url)
-    assert page.locator(".coin").count() == 2
+    assert page.locator(".coin").count() == 3
     select_bitcoin(page)
     page.locator("#back").click()
     assert not page.locator(".words, #allow, #record, #receiving-key").count()
@@ -839,6 +850,88 @@ def monero_account(browser, url, width, height):
     print("PASS Monero test account matches an independent wallet at", width)
 
 
+def first_ethereum_address(words):
+    root = bip32.HDKey.from_seed(bip39.mnemonic_to_seed(words))
+    point = root.derive("m/44h/60h/0h/0/0").key.get_public_key()
+    point.compressed = False
+    digits = keccak.new(digest_bits=256, data=point.sec()[1:]).hexdigest()[24:]
+    mark = keccak.new(digest_bits=256, data=digits.encode()).hexdigest()
+    return "0x" + "".join(
+        digit.upper() if int(sign, 16) >= 8 else digit for digit, sign in zip(digits, mark)
+    )
+
+
+def ethereum_account(browser, url, width, height):
+    assert first_ethereum_address(
+        "test test test test test test test test test test test junk"
+    ) == "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
+    ctx = browser.new_context(viewport={"width": width, "height": height})
+    page = ctx.new_page()
+    page.set_default_timeout(5000)
+    page.goto(url)
+    check_ethereum_mark(page)
+    page.locator("#ethereum").click()
+    text = page.locator("#screen").inner_text()
+    assert "Set up Ethereum payments" in text and "12-word recovery phrase" in text
+    assert page.locator("#wallets").inner_text() == "See Ethereum wallets"
+    page.locator("#wallets").click()
+    assert page.locator(".wallets li").all_text_contents() == [
+        "MetaMask",
+        "Trust Wallet",
+        "Exodus",
+        "Phantom",
+    ]
+    page.locator("#close-wallets").click()
+    page.locator("#begin").click()
+    page.locator("#hide").wait_for()
+    check_copy(page)
+    assert "Record all 12 words in order" in page.locator("#screen p").first.inner_text()
+    words = page.locator(".words li").all_text_contents()
+    assert len(words) == 12
+    assert not page.locator("#restore-date").count()
+    fits(page)
+    expected = first_ethereum_address(" ".join(words))
+    page.locator("#hide").click()
+    for _ in range(3):
+        position = int(page.locator("#position").inner_text().split("#")[-1])
+        assert 1 <= position <= 12
+        buttons = page.locator(".choices button")
+        options = buttons.all_text_contents()
+        assert len(set(options)) == 3 and sum(option in words for option in options) == 1
+        fits(page)
+        buttons.nth(options.index(words[position - 1])).click()
+    assert page.locator("#screen h1").inner_text() == "Review your Ethereum details"
+    assert page.locator("#terms").inner_text() == (
+        "I allow Coin Moebius to save my Ethereum receiving address to monitor payments."
+    )
+    address = page.locator("#receiving-key").inner_text()
+    assert address == expected and address.startswith("0x") and len(address) == 42
+    assert page.locator("#copy-key").is_visible()
+    assert not page.locator(".words, #first-address, #view-key").count()
+    page.locator("#screen details summary").click()
+    record = json.loads(page.locator("#record").inner_text())
+    assert record == {
+        "version": 1,
+        "asset": "ETH",
+        "network": "sepolia",
+        "format": "account",
+        "receive": address,
+    }
+    body = page.locator("body").inner_text()
+    assert words[0] + " " + words[1] not in body
+    fits(page)
+    visibility(page, True)
+    assert not page.locator("#receiving-key").inner_text()
+    visibility(page, False)
+    assert page.locator("#receiving-key").inner_text() == address
+    page.locator("#allow").click()
+    assert page.locator("#screen h1").inner_text() == "Ethereum setup complete"
+    assert not page.locator("#receiving-key, #record, .words").count()
+    state_empty(page, url)
+    ctx.close()
+    print("PASS Ethereum test account matches an independent wallet at", width)
+
+
 def run():
     server = subprocess.Popen(
         ["node", "tools/serve.mjs", "--ephemeral"], stdout=subprocess.PIPE, text=True
@@ -880,6 +973,8 @@ def run():
                 mismatch_control(browser, url)
                 monero_account(browser, url, 1280, 900)
                 monero_account(browser, url, 390, 844)
+                ethereum_account(browser, url, 1280, 900)
+                ethereum_account(browser, url, 390, 844)
             finally:
                 browser.close()
     finally:
