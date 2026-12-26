@@ -34,7 +34,7 @@ Cloudflare’s [Workers permissions](https://developers.cloudflare.com/workers/a
 
 ## Desktop package checks
 
-For a mainnet release, put the versioned Mac and Windows ZIP files and Linux Debian package in one directory. Run `python3 tools/archives.py mainnet <directory>`. It verifies the embedded HTML, adds source and checksums and links back to the Dashboard. Verify each file again after hosting it. Keep the test downloads separate.
+For a mainnet release, put the versioned Mac and Windows ZIP files and Linux Debian package in one directory. Run `python3 tools/archives.py mainnet <directory>`. It verifies the embedded HTML, adds source and checksums and links back to the Dashboard. The public checksum list covers the Mac, Windows, Linux and source downloads. The host can add metadata to the page that links to them. Check the page links separately and verify all four downloads again after hosting them. Keep the test downloads separate.
 
 
 Run the [generator review](../generators.md) before updating any locked version. Record the verified HTML, Worker, source, executable and package digests outside the editable project. Compare the downloaded packages with those records. If the only copy of a checksum travels with the package, it can show a mismatch but cannot authenticate the publisher. This private trial has no trusted public signatures.

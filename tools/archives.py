@@ -120,10 +120,10 @@ def downloads(output, mainnet=False):
             raise ValueError(name)
     source(output, source_file)
     index = "index.html" if mainnet else "Crypto-Direct.html"
-    files = [index, *names, source_file]
+    files = [*names, source_file]
     if not mainnet:
         (output / browser_name).write_bytes(page)
-        files.append(browser_name)
+        files = [index, *files, browser_name]
     (output / index).write_text(landing)
     listing = "".join(f"{digest((output / name).read_bytes())}  {name}\n" for name in files)
     (output / sums_name).write_text(listing)
