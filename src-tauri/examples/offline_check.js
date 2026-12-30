@@ -34,13 +34,14 @@
     !el('.brand .coin-logo__node')
   )
     return end('CM_STYLE');
-  for (const asset of ['bitcoin', 'monero', 'ethereum']) {
+  const wordCounts = { bitcoin: 12, monero: 25, ethereum: 12, zano: 26 };
+  for (const asset of Object.keys(wordCounts)) {
     el('#' + asset).click();
     el('#begin').click();
     for (let i = 0; i < 240 && !el('#hide'); i++) await wait();
     if (!el('#hide')) return end('CM_RANDOM');
     const words = Array.from(document.querySelectorAll('.words li'), (x) => x.textContent);
-    if (words.length !== (asset === 'monero' ? 25 : 12)) return end('CM_RANDOM');
+    if (words.length !== wordCounts[asset]) return end('CM_RANDOM');
     el('#hide').click();
     const positions = new Set();
     for (let i = 0; i < 3; i++) {
@@ -60,10 +61,10 @@
       if (!key.startsWith(live ? 'xpub' : 'tpub')) return end('CM_REVIEW');
     }
     if (asset === 'ethereum' && !/^0x[0-9a-fA-F]{40}$/.test(key)) return end('CM_REVIEW');
-    if (asset === 'monero') {
+    if (asset === 'monero' || asset === 'zano') {
       if (
-        key.length !== 95 ||
-        (live && !key.startsWith('4')) ||
+        (asset === 'monero' && (key.length !== 95 || (live && !key.startsWith('4')))) ||
+        (asset === 'zano' && !/^Zx[1-9A-HJ-NP-Za-km-z]{95}$/.test(key)) ||
         !/^[a-f0-9]{64}$/.test(el('#view-key')?.innerText ?? '') ||
         !el('#copy-view')
       )

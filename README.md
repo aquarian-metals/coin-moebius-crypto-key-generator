@@ -1,6 +1,6 @@
 # Coin Moebius Crypto Key Generator
 
-The Coin Moebius Crypto Key Generator creates a separate account and backup for each coin. It makes Bitcoin, Monero and Ethereum accounts. The browser and desktop app use the same code. The generator cannot take payments or spend funds.
+The Coin Moebius Crypto Key Generator creates a separate account and backup for each coin. It makes Bitcoin, Monero, Ethereum and Zano accounts. The browser and desktop app use the same code. The generator cannot take payments or spend funds.
 
 ## Bitcoin setup
 
@@ -8,7 +8,7 @@ Open **Providers → Connect a provider → Crypto Direct** in the dashboard. Na
 
 ## Offline setup
 
-Choose **Create a recovery phrase in the desktop app** and download the app for your computer. Before opening the download, compare its SHA-256 hash with the published checksums for the same version. If they differ, stop. Disconnect from the internet, open the app and choose Bitcoin, Monero or Ethereum. Write down the words in order and answer the three questions. Never enter an existing recovery phrase into the generator. A build marked **Test mode** is for practice only.
+Choose **Create a recovery phrase in the desktop app** and download the app for your computer. Before opening the download, compare its SHA-256 hash with the published checksums for the same version. If they differ, stop. Disconnect from the internet, open the app and choose Bitcoin, Monero, Ethereum or Zano. Write down the words in order and answer the three questions. Never enter an existing recovery phrase into the generator. A build marked **Test mode** is for practice only.
 
 For Bitcoin, restore the backup in a separate wallet. Choose native SegWit (BIP84), account zero, with no extra passphrase. The receiving branch is `m/84'/0'/0'/0`. In the dashboard, choose **Continue** and paste only the public receiving key starting with `xpub`. Check the first address and key against your wallet before saving. Keep your backup safe. Only your wallet can spend the bitcoin.
 
@@ -51,6 +51,26 @@ The test build is for the Sepolia test network. An Ethereum address looks the sa
 | Backup | 128 bits from browser secure randomness, written as 12 English BIP39 words with no passphrase |
 | Receiving address | The account at `m/44'/60'/0'/0/0`, written in mixed case with its EIP-55 checksum |
 | Approved fields | `version` 1, `asset` ETH, `network` sepolia, `format` account and `receive` containing the receiving address |
+
+## Zano
+
+Select **Zano** on the coin screen. The generator makes a standard 26-word Zano seed phrase. Zano Wallet and Edge Wallet restore it. The phrase carries its own creation date, so there is no restore date to record.
+
+The last screen shows the **Zano address** and the **Zano private view key**. Restore the backup in your wallet first and check that its address matches. The private view key finds payments to the wallet and cannot spend. The recovery phrase and the private spend key never leave the page.
+
+One address receives ZANO and Freedom Dollar (fUSD), so you set it up once. Each order gets its own payment address, made from your address and a payment ID.
+
+When you add Zano in Crypto Direct, use a separate wallet for your store with its own recovery phrase. Anyone with your address and private view key can see the amounts of past and future payments to that wallet.
+
+The test build names the Zano test network in its record. A Zano address looks the same on both networks, so never reuse a test backup for real payments. See [how the Zano steps are checked](docs/generators.md#zano).
+
+| Setting | Value |
+| --- | --- |
+| Backup | 32 bytes from browser secure randomness, written as 24 English words in the Zano format, then a creation date word and a checksum word, with no passphrase |
+| Private spend key | The 32 bytes followed by their Keccak-256 hash, reduced to the curve order |
+| Private view key | Keccak-256 of the private spend key, reduced to the curve order |
+| Address | The standard Zano address. Starts with `Zx` |
+| Approved fields | `version` 1, `asset` ZANO, `network` testnet, `format` integrated, `receive` containing the address and `view` containing the private view key |
 
 ## Run a local test
 
