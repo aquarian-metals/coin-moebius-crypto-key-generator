@@ -90,7 +90,7 @@ test('the offline source package includes every generator and its tests', async 
   const extract = spawnSync('python3', ['-m', 'zipfile', '-e', zip, cwd], { encoding: 'utf8' });
   assert.equal(extract.status, 0, extract.stderr);
   const root = join(cwd, 'coin-moebius-crypto-key-generator');
-  for (const asset of ['bitcoin', 'monero', 'ethereum']) {
+  for (const asset of ['bitcoin', 'monero', 'ethereum', 'zano']) {
     for (const suffix of ['.ts', '-backup.ts']) {
       const file = 'src/' + asset + suffix;
       assert.deepEqual(await readFile(join(root, file)), await readFile(file));

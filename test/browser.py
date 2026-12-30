@@ -11,6 +11,7 @@ from embit import bip32, bip39
 from monero.seed import Seed
 from playwright.sync_api import expect, sync_playwright
 from core import independent, recovery_trial
+from zano_check import zano_wallet
 
 
 def state_empty(page, url):
@@ -382,7 +383,7 @@ def happy(browser, url, width, height, offline=True):
         return fonts.every(matches => matches.length && matches.every(f => f.status === 'loaded')) &&
             face('h1') === 'cinzel' && face('#bitcoin') === 'lato' && !!document.querySelector('.brand .coin-logo__node')
     }""")
-    assert page.locator("#screen button").count() == 3
+    assert page.locator("#screen button").count() == 4
     assert page.locator("#monero .symbol svg path").count() == 1
     check_ethereum_mark(page)
     fits(page)
@@ -700,7 +701,7 @@ def selection_control(browser, url):
     page = ctx.new_page()
     page.set_default_timeout(5000)
     page.goto(url)
-    assert page.locator(".coin").count() == 3
+    assert page.locator(".coin").count() == 4
     select_bitcoin(page)
     page.locator("#back").click()
     assert not page.locator(".words, #allow, #record, #receiving-key").count()
@@ -932,6 +933,87 @@ def ethereum_account(browser, url, width, height):
     print("PASS Ethereum test account matches an independent wallet at", width)
 
 
+def check_zano_mark(page):
+    logo = page.locator("#zano .symbol svg")
+    assert logo.get_attribute("viewBox") == "0 0 512 512"
+    assert logo.locator("circle").evaluate("circle => getComputedStyle(circle).fill") == "rgb(16, 21, 58)"
+    assert logo.locator("path").count() == 6
+    assert "rgb(255, 255, 255)" not in logo.locator("stop").evaluate_all(
+        "stops => stops.map(stop => getComputedStyle(stop).stopColor)"
+    )
+
+
+def zano_account(browser, url, width, height):
+    ctx = browser.new_context(viewport={"width": width, "height": height})
+    page = ctx.new_page()
+    page.set_default_timeout(5000)
+    page.goto(url)
+    check_zano_mark(page)
+    page.locator("#zano").click()
+    text = page.locator("#screen").inner_text()
+    assert "Set up Zano payments" in text and "26-word recovery phrase" in text
+    assert page.locator("#wallets").inner_text() == "See Zano wallets"
+    page.locator("#wallets").click()
+    assert page.locator(".wallets li").all_text_contents() == [
+        "Zano Wallet",
+        "Edge Wallet",
+        "Freedom Wallet",
+    ]
+    page.locator("#close-wallets").click()
+    page.locator("#begin").click()
+    page.locator("#hide").wait_for()
+    check_copy(page)
+    assert "Record all 26 words in order" in page.locator("#screen p").first.inner_text()
+    words = page.locator(".words li").all_text_contents()
+    assert len(words) == 26
+    assert not page.locator("#restore-date").count()
+    fits(page)
+    wallet = zano_wallet(" ".join(words))
+    page.locator("#hide").click()
+    for _ in range(3):
+        position = int(page.locator("#position").inner_text().split("#")[-1])
+        assert 1 <= position <= 26
+        buttons = page.locator(".choices button")
+        options = buttons.all_text_contents()
+        assert len(set(options)) == 3 and words[position - 1] in options
+        fits(page)
+        buttons.nth(options.index(words[position - 1])).click()
+    assert page.locator("#screen h1").inner_text() == "Review your Zano details"
+    assert page.locator("#terms").inner_text() == (
+        "I allow Coin Moebius to save my Zano address and private view key "
+        "to create a payment address for each order and monitor payments."
+    )
+    address = page.locator("#receiving-key").inner_text()
+    view = page.locator("#view-key").inner_text()
+    assert address == wallet["address"] and address.startswith("Zx") and len(address) == 97
+    assert view == wallet["view"]
+    assert page.locator("#copy-key").is_visible() and page.locator("#copy-view").is_visible()
+    assert not page.locator(".words, #first-address").count()
+    page.locator("#screen details summary").click()
+    record = json.loads(page.locator("#record").inner_text())
+    assert record == {
+        "version": 1,
+        "asset": "ZANO",
+        "network": "testnet",
+        "format": "integrated",
+        "receive": address,
+        "view": view,
+    }
+    body = page.locator("body").inner_text()
+    assert wallet["spend"] not in body and " ".join(words[:3]) not in body
+    fits(page)
+    visibility(page, True)
+    assert not page.locator("#view-key").inner_text() and not page.locator("#receiving-key").inner_text()
+    visibility(page, False)
+    assert page.locator("#view-key").inner_text() == view
+    page.locator("#allow").click()
+    assert page.locator("#screen h1").inner_text() == "Zano setup complete"
+    assert not page.locator("#view-key, #receiving-key, #record, .words").count()
+    state_empty(page, url)
+    ctx.close()
+    print("PASS Zano test account matches an independent wallet at", width)
+
+
 def run():
     server = subprocess.Popen(
         ["node", "tools/serve.mjs", "--ephemeral"], stdout=subprocess.PIPE, text=True
@@ -975,6 +1057,8 @@ def run():
                 monero_account(browser, url, 390, 844)
                 ethereum_account(browser, url, 1280, 900)
                 ethereum_account(browser, url, 390, 844)
+                zano_account(browser, url, 1280, 900)
+                zano_account(browser, url, 390, 844)
             finally:
                 browser.close()
     finally:

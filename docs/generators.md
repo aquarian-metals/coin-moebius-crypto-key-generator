@@ -32,6 +32,16 @@ The unit tests compare the result with two well-known wallets: the `test … jun
 
 The receiving detail is the address alone. It shows payments and cannot spend. The recovery phrase and the private key never leave the page. The test build names the Sepolia test network in its record, and an Ethereum address is the same on every network, so a test backup must never be reused for real payments.
 
+## Zano
+
+The backup is Zano's own seed phrase: 26 English words with no passphrase. The first 24 words hold the wallet's secret, word 25 holds the week the wallet was made, and word 26 is a checksum. [Zano Wallet](https://docs.zano.org/docs/use/wallets/gui-wallet/) restores it, and [Edge Wallet](https://github.com/EdgeApp/edge-currency-accountbased/tree/master/src/zano) imports it. The date sits inside the phrase, so the backup screen shows no restore date.
+
+`src/zano.ts` follows the steps of [Zano's own wallet](https://github.com/hyle-team/zano/blob/master/src/currency_core/account.cpp). It turns 32 random bytes into the 26 words, derives the private spend key from those bytes and the private view key from the spend key, and builds the standard address. The curve math comes from [@noble/curves](https://github.com/paulmillr/noble-curves), Keccak from [@noble/hashes](https://github.com/paulmillr/noble-hashes) and the address text from [@scure/base](https://github.com/paulmillr/scure-base). These three share a maintainer with the Bitcoin packages, so the same publisher risk applies. No new package was added. The word list is copied unchanged from [the Zano source](https://github.com/hyle-team/zano/blob/master/src/common/mnemonic-encoding.cpp), which carries the Monero Project's BSD-3-Clause license.
+
+The unit tests compare the result with the fixed wallet in [Zano's own seed test](https://github.com/hyle-team/zano/blob/master/tests/unit_tests/wallet_seed_test.cpp) and with the accounts in the tests of [Zano's JavaScript library](https://github.com/hyle-team/zano-utils-js). The browser tests compare every wallet the page makes with `test/zano_check.py`, a separate Python version that takes its curve math from PyNaCl and Keccak from pycryptodome. The phrase is always a regular one. A phrase marked auditable is refused. No restore in a consumer wallet app has been recorded for this build yet.
+
+The receiving details are the address and the private view key. The view key finds incoming payments and cannot spend. Each order is paid to an integrated address, which is the same address with an 8-byte payment ID added. The recovery phrase and the private spend key never leave the page. The test build names the Zano test network in its record, and a Zano address is the same on both networks, so a test backup must never be reused for real payments.
+
 ## Before accepting a generator or update
 
 1. Review the public source, authors, project history, issue response, security reports, release activity and license. Reject abandoned, archived or deprecated components. Record the exact version, upstream link, release date, integrity hash and credit in the network’s review record.

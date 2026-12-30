@@ -1,11 +1,11 @@
 {
-  "coins": ["BTC", "XMR", "ETH"],
+  "coins": ["BTC", "XMR", "ETH", "ZANO"],
   "networks": ["regtest", "mainnet"],
-  "formats": ["BIP39/BIP32/BIP84", "Monero 25-word seed", "BIP39/BIP32/BIP44"],
+  "formats": ["BIP39/BIP32/BIP84", "Monero 25-word seed", "BIP39/BIP32/BIP44", "Zano 26-word seed"],
   "packages": [
     {
       "name": "@noble/curves",
-      "role": "Does the curve math for Monero and Ethereum keys and addresses",
+      "role": "Does the curve math for Monero, Zano and Ethereum keys and addresses",
       "author": "Paul Miller",
       "version": "2.5.0",
       "license": "MIT",
@@ -16,7 +16,7 @@
     },
     {
       "name": "@noble/hashes",
-      "role": "Hashes Monero and Ethereum keys and address checksums",
+      "role": "Hashes Monero, Zano and Ethereum keys and address checksums",
       "author": "Paul Miller",
       "version": "2.5.0",
       "license": "MIT",
@@ -27,7 +27,7 @@
     },
     {
       "name": "@scure/base",
-      "role": "Writes Monero addresses in their text form",
+      "role": "Writes Monero and Zano addresses in their text form",
       "author": "Paul Miller",
       "version": "2.5.1",
       "license": "MIT",

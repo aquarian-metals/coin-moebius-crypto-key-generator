@@ -15,6 +15,7 @@ test('select only reviewed coin profiles before drawing any randomness', (t) => 
       profile,
       { version: 1, asset: 'XMR', network: 'stagenet', format: 'subaddress' },
       { version: 1, asset: 'ETH', network: 'sepolia', format: 'account' },
+      { version: 1, asset: 'ZANO', network: 'testnet', format: 'integrated' },
     ],
   );
   assert.ok(

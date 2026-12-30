@@ -1,6 +1,21 @@
 const metadataLicense = (name) => (name === 'qr' ? '(MIT OR Apache-2.0)' : 'MIT');
 import { readFile, writeFile } from 'node:fs/promises';
 
+const wordLists = [
+  {
+    title: 'Monero English word list',
+    credit:
+      '[The Monero Project](https://github.com/monero-project/monero) · Supplies the words of the Monero recovery phrase · BSD-3-Clause',
+    license: 'src/monero-words-LICENSE.txt',
+  },
+  {
+    title: 'Zano word list',
+    credit:
+      '[The Monero Project, as shipped in Zano](https://github.com/hyle-team/zano/blob/master/src/common/mnemonic-encoding.cpp) · Supplies the words of the Zano recovery phrase · BSD-3-Clause',
+    license: 'src/zano-words-LICENSE.txt',
+  },
+];
+
 export async function libraryNotices(policy, lock) {
   const sections = [
     '# Open-source libraries',
@@ -32,15 +47,11 @@ export async function libraryNotices(policy, lock) {
     );
     included.add(name);
   }
-  const moneroWords = (await readFile('src/monero-words-LICENSE.txt', 'utf8')).trim();
-  if (!moneroWords) throw new Error('Missing license for the Monero word list');
-  sections.push(
-    [
-      '## Monero English word list',
-      '[The Monero Project](https://github.com/monero-project/monero) · Supplies the words of the Monero recovery phrase · BSD-3-Clause',
-      '```text\n' + moneroWords + '\n```',
-    ].join('\n\n'),
-  );
+  for (const list of wordLists) {
+    const license = (await readFile(list.license, 'utf8')).trim();
+    if (!license) throw new Error('Missing license for the ' + list.title);
+    sections.push(['## ' + list.title, list.credit, '```text\n' + license + '\n```'].join('\n\n'));
+  }
   for (const name of ['cinzel', 'lato', 'jetbrainsmono']) {
     const notice = await readFile('src/fonts/' + name + '-OFL.txt', 'utf8');
     sections.push(notice.trim());
@@ -75,9 +86,9 @@ export function assertLibraries(policy, pkg, lock, notices) {
   const expected = Object.keys(pkg.dependencies).sort();
   if (
     JSON.stringify(policy.networks) !== '["regtest","mainnet"]' ||
-    JSON.stringify(policy.coins) !== '["BTC","XMR","ETH"]' ||
+    JSON.stringify(policy.coins) !== '["BTC","XMR","ETH","ZANO"]' ||
     JSON.stringify(policy.formats) !==
-      '["BIP39/BIP32/BIP84","Monero 25-word seed","BIP39/BIP32/BIP44"]' ||
+      '["BIP39/BIP32/BIP84","Monero 25-word seed","BIP39/BIP32/BIP44","Zano 26-word seed"]' ||
     !list.length ||
     JSON.stringify(list.map((row) => row.name).sort()) !== JSON.stringify(expected)
   )
